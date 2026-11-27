@@ -520,6 +520,12 @@ does not know, the response adds two fields:
 - **`recommendation_seed_identified`** — the work a web look-up
   identified for that title, as `{ title, year, kind, country,
   makers, summary }`, or `null` when nothing could be identified.
+  The object also carries `title_assumed: true` when the identified
+  work is from the user's own language under a title that does not
+  match the one they wrote. No translation explains the difference
+  then, so it may be a different work: name the identified work as
+  the one the picks were made for, and state nothing about the title
+  as written.
 
 With an identified work, the picks come from that work. With `null`,
 the picks can only follow the bare title, so a host that publishes

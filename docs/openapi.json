@@ -2089,7 +2089,7 @@
                     "recommendation_seed_identified": {
                       "type": "object",
                       "nullable": true,
-                      "description": "Present together with recommendation_seed_known: the work a web look-up identified for the unknown seed ({ title, subtitle, year, kind, country, makers, summary }; title is the main title, subtitle is present when the work has one), or null when nothing could be identified. With null the picks only follow the bare title, so a host that publishes picks should rather ask the user what they loved about it."
+                      "description": "Present together with recommendation_seed_known: the work a web look-up identified for the unknown seed ({ title, subtitle, year, kind, country, makers, summary }; title is the main title, subtitle is present when the work has one), or null when nothing could be identified. The object also carries title_assumed: true when the identified work is from the user's own language under a title that does not match the one they wrote: no translation explains the difference, so it may be a different work, and a host that publishes picks should name the identified work as the one it went by. With null the picks only follow the bare title, so a host that publishes picks should rather ask the user what they loved about it."
                     },
                     "recommendation_seed_known_as": {
                       "type": "string",

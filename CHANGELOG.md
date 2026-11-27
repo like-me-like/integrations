@@ -13,6 +13,19 @@ Date stamps are ISO YYYY-MM-DD; meaningful skill content changes
 bump that date. Pure copy-edits, typo fixes, and dev-facing README
 changes do not bump the SKILL version.
 
+## 2026-11-27
+
+### Added
+
+- `title_assumed` on the identified seed of the chat response
+  (`docs/openapi.json`, `recommendation_seed_identified`;
+  `docs/agents.md`): `true` when the work a look-up identified for
+  an unknown seed is from the user's own language under a title that
+  does not match the one they wrote. No translation explains the
+  difference then, so it may be a different work. A host that
+  publishes picks should name the identified work as the one the
+  picks were made for, and state nothing about the title as written.
+
 ## 2026-11-18
 
 ### Added
