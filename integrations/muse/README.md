@@ -79,18 +79,20 @@ Start with the fast questions to confirm the connection,
 then ask for something personal. On that first personal request,
 tell Muse two to five things you genuinely love (and a couple you
 don't). Muse's model passes them as `liked_items` / `disliked_items`
-— Like Me Like does not mine preferences from free text, and those
-anchors are what turns a generic answer into a taste-matched one.
+— Like Me Like cannot see your earlier conversation with Muse, only
+what Muse passes along, and those anchors are what turns a generic
+answer into a taste-matched one.
 
 ## Tools exposed
 
-Same tool set as every other MCP integration: `ask` (one-shot
-natural language, our brain orchestrates) plus the atomic tools —
-`recommend_cross`, `recommend_scoped`, `recommend_more`,
-`query_items`, `get_popular`, `disambiguate`, `get_item`,
-`search_items`, `get_profile`, the save/recall tools (`save_item`,
-`list_saved_items`, `remove_saved_item`, `list_my_likes`), the
-account tools and `submit_feedback`. The manifest is served live by
+Same tool set as every other MCP integration. The direct tools are
+the default — `recommend_cross`, `recommend_scoped`,
+`recommend_more`, `query_items`, `get_popular`, `disambiguate`,
+`get_item`, `search_items`, `get_profile`, the save/recall tools
+(`save_item`, `list_saved_items`, `remove_saved_item`,
+`list_my_likes`), the account tools and `submit_feedback` — and
+`ask` is the conversational fallback for a request that needs Like
+Me Like's own reply. The manifest is served live by
 the server, so new tools appear automatically. Argument shapes are
 in the [OpenAPI spec](../../docs/openapi.json) and
 [`docs/agents.md`](../../docs/agents.md).
@@ -233,7 +235,8 @@ cover, or a step differs, please
 
 ## Troubleshooting
 
-- **401** — the `X-LML-Agent-Id` header is missing or malformed
+- **401 / 400** — a 401 (`missing_agent_id`) means the `X-LML-Agent-Id`
+  header is missing; a 400 (`invalid_agent_id`) means it is malformed
   (needs 8–256 printable ASCII characters, no spaces). Re-enter the
   id in the credential prompt.
 - **Muse can't see the tools** — ask it to re-list them

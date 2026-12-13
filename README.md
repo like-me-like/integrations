@@ -93,9 +93,12 @@ tree:
    [`docs/openapi.json`](docs/openapi.json).
 3. **Are you a generic agent (LangChain, Autogen, custom framework)
    making HTTP calls?** Use [`docs/agents.md`](docs/agents.md) — it
-   has every endpoint with curl examples. The `/api/v1/chat`
-   endpoint is the easiest entry point: send natural language, get
-   back a text reply plus a structured `recommendations` array.
+   has every endpoint with curl examples. Start with the direct
+   endpoints (`/api/v1/recommend`, `/api/v1/recommend/scoped`,
+   `/api/v1/item/query`): they answer fastest and return structured
+   picks you present yourself. `/api/v1/chat` is the conversational
+   fallback: send natural language, get back a text reply plus a
+   structured `recommendations` array.
 
 The single highest-leverage signal you can pass on any surface is
 `liked_items`: 1–5 things the end-user has explicitly loved. It

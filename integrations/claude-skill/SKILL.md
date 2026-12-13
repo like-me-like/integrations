@@ -1,7 +1,7 @@
 ---
 name: like-me-like
-description: Cross-domain taste recommendations from Like Me Like. Use when the user asks for a book, film, song, place, food, or other item based on something else they love. Supports natural-language input via the `ask` tool, or atomic tools (`recommend_cross`, `recommend_scoped`, `disambiguate`) for fine-grained control. Pass any liked items, disliked items, demographics, or display name the user has shared — they materially improve recommendation quality.
-lml_skill_version: "2026-10-16"
+description: Cross-domain taste recommendations from Like Me Like. Use when the user asks for a book, film, song, place, food, or other item based on something else they love. Uses the direct tools by default (`recommend_cross`, `recommend_scoped`, `query_items`, `disambiguate`), with the `ask` tool as the conversational fallback. Pass any liked items, disliked items, demographics, or display name the user has shared — they materially improve recommendation quality.
+lml_skill_version: "2026-12-13"
 lml_skill_canonical_url: "https://raw.githubusercontent.com/like-me-like/integrations/main/integrations/claude-skill/SKILL.md"
 allowed-tools:
   - "mcp__like-me-like__*"
@@ -22,10 +22,12 @@ know about them — both `liked_items[]` AND `disliked_items[]`.
 
 **Likes and dislikes are equally important.** Negative space is hard
 to guess; an explicit "I bounce off horror" sharpens cohort matching
-as much as a positive anchor. **Critical:** LMLM does NOT auto-
-extract preferences from the `message` text — only the structured
-arrays feed the cohort pipeline. Whatever you don't pass in
-`liked_items[]` / `disliked_items[]` is invisible.
+as much as a positive anchor. **Critical:** pass what you know in
+the structured arrays: that is the reliable path. Like Me Like also
+records taste the user states as their own in the `message`, but
+nothing else. Whatever you neither pass in `liked_items[]` /
+`disliked_items[]` / `taste_signals[]` nor state in the message is
+invisible.
 
 Two good patterns:
 
@@ -277,8 +279,9 @@ signal; cold-start users get a global popularity baseline.
 by semantic similarity), `categories`, a release-date window,
 `origin_lang`, and provider availability (`available_on` +
 `availability_region` — where it can actually be watched/listened);
-`sort` is `relevance` | `popularity` | `recent` | `random` (random =
-surprise picks, no personalization). Results are personalized toward
+`sort` is `relevance` | `popularity` | `recent` | `random` |
+`personal` (random = surprise picks, no personalization; personal =
+ordered by the user's own taste). Results are personalized toward
 the user's cohort when one exists, exclude their already-rated
 titles, and come back as standard cards (max 30).
 
@@ -610,7 +613,7 @@ love X" (which you map to `unlike_items`, rule 14).
 
 Ground your reply in the items returned. Reference them by title,
 explain why each fits in one short clause, and don't pad. The
-recommendations include `description`, `reason`, and `imageUrl` —
+recommendations include `description`, `reason`, and `image_url` —
 mention those naturally rather than dumping the JSON.
 
 If a tool returns an error (truncation, provider failure, cell-budget
@@ -620,8 +623,8 @@ Do not invent picks.
 
 ## Keeping this skill up to date
 
-Your local copy carries `lml_skill_version:` in its YAML frontmatter
-(currently `2026-05-14.5`). Check the canonical version via:
+Your local copy carries `lml_skill_version:` in its YAML frontmatter.
+Check the canonical version via:
 
 ```sh
 curl -s https://www.likemelike.com/api/v1/skills/versions | jq .

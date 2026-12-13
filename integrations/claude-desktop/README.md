@@ -89,8 +89,9 @@ Once connected, just ask Claude things like:
 - "My friend's birthday is next week — she's into 90s indie films.
   Suggest a gift book." (this triggers gift mode)
 
-The brain orchestrates the atomic tools on your behalf. For
-fine-grained control you can address tools directly ("use
+The direct tools are the default path (fast, structured picks);
+`ask` is the fallback for a request that needs Like Me Like's own
+conversational reply. You can also address tools directly ("use
 `disambiguate` on Dune first").
 
 ## Cost
@@ -105,5 +106,5 @@ taste profile. Fair-use rate limits apply; see
 
 If Claude can't see the tools, run `tools/list` from the inspector
 or check the Claude Desktop logs (`~/Library/Logs/Claude/` on macOS).
-A 401 response means the `X-LML-Agent-Id` header is missing or
-malformed.
+A 401 response means the `X-LML-Agent-Id` header is missing; a 400
+(`invalid_agent_id`) means it is malformed.

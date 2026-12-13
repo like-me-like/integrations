@@ -18,7 +18,7 @@ production.
 
 Like Me Like is free to use, so running these examples costs
 nothing. The examples generate a fresh random id by default, so each
-run starts an empty taste profile. If you `export LML_AGENT_ID=foo`
+run starts an empty taste profile. If you `export LML_AGENT_ID=my-stable-id`
 and reuse it, the same id accumulates calls — useful for testing
 cohort matching across calls (the second call onwards reuses the
 warm cohort signal).

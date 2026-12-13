@@ -293,7 +293,7 @@ paths:
                   description: "Optional 2-letter region scoping the availability check ('NL', 'US')."
                 sort:
                   type: string
-                  enum: [relevance, popularity, recent, random]
+                  enum: [relevance, popularity, recent, random, personal]
                   default: relevance
                 limit: { type: integer, default: 12, maximum: 30 }
                 locale: { type: string, default: en }
@@ -305,7 +305,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  recommendations:
+                  items:
                     type: array
                     items: { $ref: "#/components/schemas/Recommendation" }
 

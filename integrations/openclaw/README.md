@@ -46,28 +46,44 @@ Like is a config-snippet, not a custom plugin.
 
 ## Tools exposed
 
-Once connected, OpenClaw sees seven MCP tools:
+Once connected, OpenClaw sees the full live MCP tool set (`tools/list`
+shows it; direct tools are the default, `ask` is the conversational
+fallback):
 
 | Tool | Use |
 | --- | --- |
-| `ask` | Natural-language one-shot — easiest entry point |
 | `recommend_cross` | Multi-category recommendations from a seed |
 | `recommend_scoped` | One pick in a single category |
+| `recommend_more` | Single-slot top-up to swap one pick out |
+| `get_popular` | "What's popular right now" feed, no LLM cost |
+| `query_items` | Criteria and availability queries ("Italian films from the 70s") |
 | `disambiguate` | Resolve "Dune" → 1965 novel / 2021 film / etc. |
 | `get_item` | Item detail by id |
 | `search_items` | Title-prefix browse |
-| `get_profile` | Public taste profile by slug |
+| `get_profile` | Public taste profile by slug, or caller's own profile without a slug |
+| `ask` | Conversational fallback — only when Like Me Like's own reply is needed |
+
+Plus profile introspection (`get_my_profile`, `list_my_gifts`,
+`refresh_my_summary`), save/recall (`save_item`, `list_saved_items`,
+`remove_saved_item`, `list_my_likes`), account management
+(`delete_my_account`, `set_training_consent`, `set_share_settings`,
+`log_rating`, `submit_reason_feedback`, `set_rating`), and
+`submit_feedback`. The server's `tools/list` response is the full,
+current list; [`SKILL.md`](SKILL.md) says when to use which.
 
 ## Using in a WhatsApp / Discord channel
 
 OpenClaw wired into WhatsApp (or any messaging channel) is the
-canonical use-case for Like Me Like. The agent translates inbound
-messages into `ask` tool calls and renders the structured
-`recommendations` array as the outbound reply.
+canonical use-case for Like Me Like. The agent turns inbound
+messages into tool calls — the direct tools by default, `ask` when
+it needs Like Me Like's own conversational reply — and renders the
+returned picks as the outbound reply.
 
 When the host channel knows useful end-user signals (name from
 contact, language from phone settings, country from phone code),
-pass them through the `ask` tool's optional fields:
+pass them through the tool's optional fields. The example shows
+`ask`; `recommend_cross` and `recommend_scoped` take the same
+personalisation fields:
 
 ```json
 {

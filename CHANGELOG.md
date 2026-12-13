@@ -13,6 +13,46 @@ Date stamps are ISO YYYY-MM-DD; meaningful skill content changes
 bump that date. Pure copy-edits, typo fixes, and dev-facing README
 changes do not bump the SKILL version.
 
+## 2026-12-13
+
+### Fixed
+
+A read-through of `examples/` and `integrations/` against the live
+API. Server side nothing changed.
+
+- Both `SKILL.md` files (`lml_skill_version: "2026-12-13"`): the
+  passage that said taste is never read from the `message` now says
+  what happens: the structured arrays are the reliable path, and
+  taste the user states as their own in the message is recorded as
+  well, nothing else. `query_items` lists `sort: personal` (ordered
+  by the user's own taste). The card field is `image_url`, not
+  `imageUrl`. The "Keeping this skill up to date" section no longer
+  repeats a version date in its text; the frontmatter is the one
+  place.
+- `sort: personal` on the item query in
+  `integrations/chatgpt/actions-openapi.yaml`,
+  `integrations/gemini/tools.json` and `integrations/grok/tools.json`.
+- `integrations/chatgpt/actions-openapi.yaml`: the item query answers
+  with `items`, not `recommendations`.
+- A missing `X-LML-Agent-Id` header gets a 401 (`missing_agent_id`),
+  a malformed one a 400 (`invalid_agent_id`): the troubleshooting
+  notes of `integrations/claude-desktop/` and `integrations/muse/`
+  said 401 for both. The id in `examples/README.md` was shorter than
+  the 8 characters an id needs.
+- The direct tools are the default and `ask` is the conversational
+  fallback (see 2026-10-16). The texts that still named `ask` or
+  `/api/v1/chat` as the first way in now say so: the top-level
+  README, the READMEs of `integrations/claude-desktop/`,
+  `integrations/hermes/`, `integrations/muse/` and
+  `integrations/openclaw/`, and the description line of
+  `integrations/claude-skill/SKILL.md`.
+- `integrations/openclaw/README.md`: the tool table showed seven
+  tools. It now shows the direct tools and names the rest; the
+  server's `tools/list` response is the full, current list.
+- `integrations/muse/README.md`: Like Me Like cannot see the earlier
+  conversation with Muse, only what Muse passes along. The text said
+  preferences are never read from free text.
+
 ## 2026-11-27
 
 ### Added

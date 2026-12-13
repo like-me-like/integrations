@@ -36,11 +36,12 @@ triggers cohort matching that can take ~10–30 s, and a chained
 
 ## Tools exposed
 
-Same tool set as every other MCP integration: `ask` (one-shot
-natural language) plus the atomic tools — `recommend_cross`,
-`recommend_scoped`, `recommend_more`, `query_items`, `get_popular`,
-`disambiguate`, `get_item`, `search_items`, `get_profile`, the
-save/recall tools and `submit_feedback`. The manifest is served
+Same tool set as every other MCP integration. The direct tools are
+the default — `recommend_cross`, `recommend_scoped`,
+`recommend_more`, `query_items`, `get_popular`, `disambiguate`,
+`get_item`, `search_items`, `get_profile`, the save/recall tools and
+`submit_feedback` — and `ask` is the conversational fallback for a
+request that needs Like Me Like's own reply. The manifest is served
 live by the server, so new tools appear automatically. Good
 starters: `query_items` (criteria queries) and `get_popular`
 (trending, no seed). See the [OpenAPI spec](../../docs/openapi.json)
@@ -58,9 +59,10 @@ see [`docs/agents.md`](../../docs/agents.md#first-call-kickoff—bridge-the-asym
 
 ## Per-server tool filtering
 
-Hermes supports allow-listing tools per MCP server. If you only
-want the `ask` tool exposed (cleanest UX for natural-language
-agents), restrict it:
+Hermes supports allow-listing tools per MCP server. The direct tools
+are the default (faster than `ask`, which runs a second model
+server-side), but if you only want the conversational `ask` fallback
+exposed, restrict it:
 
 ```yaml
 mcp_servers:

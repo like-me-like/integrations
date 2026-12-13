@@ -174,7 +174,7 @@
             },
             "sort": {
               "type": "string",
-              "description": "relevance (default) | popularity | recent | random."
+              "description": "relevance (default) | popularity | recent | random | personal."
             },
             "limit": {
               "type": "integer",
