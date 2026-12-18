@@ -1037,6 +1037,12 @@
                     "type": "string",
                     "description": "'YYYY' or 'YYYY-MM-DD'."
                   },
+                  "released_within_years": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "description": "Only items released in the last N years, counted back from today by the server: the filter for 'recent' or 'new' asks. An explicit released_after wins when both are given. The catalog knows when a work was released, not when a provider added it."
+                  },
                   "origin_lang": {
                     "type": "string",
                     "description": "ISO-639-1 origin language of the WORK ('it' = Italian-origin). Not the reply language."

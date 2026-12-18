@@ -235,7 +235,10 @@ Structured catalog query for CRITERIA requests that don't fit
 title-prefix search or seed-anchored recommend: filter by a free-text
 taste/topic description (ranked by semantic similarity), categories,
 a release-date window and the work's origin language; returns the
-best matches (max 30). For an identified caller, results are
+best matches (max 30). For an ask relative to now ("recent", "new",
+"of the last ten years") pass `released_within_years` instead of a
+year: the server counts back from today, and `applied_filters` shows
+the date it used. For an identified caller, results are
 personalized — the caller's own already-rated titles are excluded.
 `"sort": "random"` samples the filtered set instead, for surprise
 picks. Results respect the
@@ -297,6 +300,21 @@ curl -s -X POST "$BASE/api/v1/item/query" \
     "released_after": "1970", "released_before": "1979",
     "description": "stylish slow-burn crime drama",
     "locale": "en"
+  }' | jq .
+
+# "Recent thrillers on Netflix in the Netherlands": the server counts the
+# three years back from today; the catalog knows when a work was released,
+# not when a provider added it
+curl -s -X POST "$BASE/api/v1/item/query" \
+  -H "X-LML-Agent-Id: $AGENT" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "categories": ["movie"],
+    "description": "tense, atmospheric thriller",
+    "released_within_years": 3,
+    "available_on": ["Netflix"],
+    "availability_region": "NL",
+    "locale": "nl"
   }' | jq .
 
 # "What's on Netflix in the Netherlands to stay awake with?"

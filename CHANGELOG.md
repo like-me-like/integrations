@@ -13,6 +13,19 @@ Date stamps are ISO YYYY-MM-DD; meaningful skill content changes
 bump that date. Pure copy-edits, typo fixes, and dev-facing README
 changes do not bump the SKILL version.
 
+## 2026-12-18
+
+### Added
+
+- `released_within_years` on the item query (`docs/openapi.json`,
+  `POST /api/v1/item/query`; `docs/agents.md`): only works released
+  in the last N years (1 to 30), counted back from today by the
+  server, for asks like "recent" or "new". An explicit
+  `released_after` wins when both are given, and `applied_filters`
+  shows the date that was used. The catalog knows when a work was
+  released, not when a provider added it. `docs/agents.md` gains an
+  example with a provider and region filter.
+
 ## 2026-12-13
 
 ### Fixed
