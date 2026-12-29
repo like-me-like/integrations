@@ -381,9 +381,8 @@ curl -s -X POST "$BASE/api/v1/me/refresh-summary" \
   -d '{"locale":"nl"}' | jq .
 ```
 
-The same three are exposed as MCP tools: `get_my_profile`,
-`list_my_gifts`, `refresh_my_summary`. Use whichever surface fits
-your host (HTTP for REST clients, MCP for tool-calling agents).
+The first is also an MCP tool, `get_my_profile`; the other two are
+REST only.
 `get_my_profile` returns the same shape as `GET /api/v1/me`,
 including the `tier` block (`metered`, `isFreeTier`,
 `freeCallsRemaining`). `metered` is false and stays so: Like Me Like
@@ -416,9 +415,8 @@ curl -s -X DELETE "$BASE/api/v1/me/saved" \
 ```
 
 MCP equivalents: `save_item`, `list_saved_items`, `remove_saved_item`.
-A new tool `list_my_likes` returns the user's own taste anchors as
-recommendation cards (mode `recall`) — used by the chat brain when
-the user asks "wat heb ik geliked?" / "what have I liked?".
+The tool `list_my_likes` returns the user's own taste anchors as
+recommendation cards (mode `recall`), for "what have I liked?".
 
 When the brain calls any of the list/search/disambiguate tools, the
 matching cards land in the response's `recommendations[]` array
@@ -638,10 +636,10 @@ curl -s "$BASE/api/v1/skills/versions" | jq .
 # Returns:
 # {
 #   "skills": [
-#     { "id": "claude-skill", "version": "2026-05-10",
+#     { "id": "claude-skill", "version": "2026-12-29",
 #       "canonical_url": "https://raw.githubusercontent.com/like-me-like/integrations/main/integrations/claude-skill/SKILL.md",
 #       "browse_url":    "https://github.com/like-me-like/integrations/blob/main/integrations/claude-skill/SKILL.md" },
-#     { "id": "openclaw",     "version": "2026-05-10", ... }
+#     { "id": "openclaw",     "version": "2026-12-29", ... }
 #   ],
 #   "changelog_url": "https://github.com/like-me-like/integrations/blob/main/CHANGELOG.md",
 #   ...
@@ -652,24 +650,26 @@ Compare against the `lml_skill_version:` field in the YAML
 frontmatter of your local SKILL.md. ISO dates compare lexically, so
 a string compare works:
 
-```sh
+```bash
 LOCAL=$(awk '/^lml_skill_version:/ {gsub(/"/,""); print $2}' \
   ~/path/to/your/SKILL.md)
 REMOTE=$(curl -s "$BASE/api/v1/skills/versions" \
   | jq -r '.skills[] | select(.id=="openclaw") | .version')
-[ "$LOCAL" = "$REMOTE" ] && echo "up to date" \
-  || echo "local: $LOCAL → remote: $REMOTE — re-fetch"
+[[ "$LOCAL" < "$REMOTE" ]] \
+  && echo "local: $LOCAL → remote: $REMOTE — re-fetch" \
+  || echo "up to date"
 ```
 
-When the dates don't match, re-fetch the latest:
+When the server reports a newer date, re-fetch the latest:
 
 ```sh
 curl -fL "https://raw.githubusercontent.com/like-me-like/integrations/main/integrations/openclaw/SKILL.md" \
   -o ~/path/to/your/SKILL.md
 ```
 
-Then restart your host (OpenClaw `/restart`, Claude Desktop quit-
-and-reopen, etc.) so the new file is re-loaded.
+Then reload your host (OpenClaw: a new session with `/new`, or
+`openclaw gateway restart`; Claude: a new conversation) so the new
+file is read.
 
 Skill-runtime hosts that automate this check are welcome to
 poll `/api/v1/skills/versions` periodically and surface "skill is
@@ -678,8 +678,8 @@ cached (1 h s-maxage), and stable.
 
 ### First-call kickoff — bridge the asymmetry
 
-The host LLM driving these calls (Claude in OpenClaw, ChatGPT
-custom GPT, Gemini agent, custom WhatsApp bot, etc.) typically has
+The host LLM driving these calls (Claude, ChatGPT, OpenClaw, a
+Gemini agent, a custom WhatsApp bot, etc.) typically has
 **months of conversation history** with the end-user. Like Me Like
 has none — every `X-LML-Agent-Id` starts cold.
 
@@ -994,10 +994,15 @@ curl -s "$BASE/api/v1/mcp" \
   }'
 ```
 
-Stable `X-LML-Agent-Id` per WhatsApp end-user (`sha256(phone_number)`)
-keeps the shadow profile growing across conversations — cohort
-prep only runs the FIRST time taste anchors arrive; later calls
-just reuse the now-warm cohort signal.
+A stable `X-LML-Agent-Id` per WhatsApp end-user keeps the shadow
+profile growing across conversations — cohort prep only runs the
+FIRST time taste anchors arrive; later calls just reuse the now-warm
+cohort signal. Derive it with a secret key:
+`HMAC-SHA256(your_secret, phone_number)`. The id is all it takes to
+read, change or delete a profile, and anyone who knows the phone
+number can compute a plain `sha256` of it. A different id starts an
+empty profile, so changing the id you already send leaves the existing
+profile behind.
 
 ### Sources
 
@@ -1023,8 +1028,7 @@ plus a high-level `ask` tool that wraps `/api/v1/chat`:
 | **Tool** | **Shape** | **Use when** |
 | --- | --- | --- |
 | `recommend_cross` | structured | you want fine-grained control over categories + variants |
-| `recommend_scoped` | structured | you want one focused pick in a single category |
-| `recommend_more` | structured | single-slot top-up — swap one pick out of an earlier result (pass the slot's already-shown titles as `exclude`) |
+| `recommend_scoped` | structured | you want picks in one category (8–12 per call). To swap a pick or show more, call it again with the titles already shown in `exclude` |
 | `get_popular` | structured | "what's popular right now" baseline picks, no LLM cost |
 | `disambiguate` | structured | the seed is ambiguous (e.g. "Dune") |
 | `get_item` | structured | look up canonical item details by id |
@@ -1035,10 +1039,14 @@ plus a high-level `ask` tool that wraps `/api/v1/chat`:
 | `list_saved_items` | structured | the user's bookmarks, as cards (mode `recall`) |
 | `remove_saved_item` | structured | remove a bookmark |
 | `list_my_likes` | structured | the user's own taste anchors, as cards (mode `recall`) |
+| `set_rating` | structured | record one like, dislike or undo on the user's profile; the next call uses it |
+| `get_my_profile` | structured | what Like Me Like has learned about this user |
+| `set_share_settings`, `set_training_consent`, `delete_my_account` | structured | the user wants to manage or delete their data |
 | `submit_feedback` | structured | file a bug / wrong item data / poor-quality / feature-request report (see Feedback below) |
 | `ask` | natural-language | only when the request needs Like Me Like's own conversational reply (a mixed ask you cannot split, a follow-up needing clarification, a channel without a capable model); the direct tools above are the default |
 
-The direct tools answer in seconds and return cards you present
+The `tools/list` response is the current list; this table describes
+it. The direct tools answer in seconds and return cards you present
 yourself. `ask` runs a second model on the Like Me Like side to
 choose tools and write a reply: slower, and the heaviest call this
 server serves. Default to the direct tools; reach for `ask` only when
@@ -1067,9 +1075,8 @@ stays so, the handshake and every tool are served without a top-up,
 and fair-use rate limits apply. There are no paid plans and none are
 planned. The usage counter behind `freeCallsRemaining` still ticks on
 the recommendation-producing tools (`ask`, `recommend_cross`,
-`recommend_scoped`, `recommend_more`, `disambiguate`, `get_item`,
-`search_items`, `get_profile`, `refresh_my_summary`) as a plain usage
-statistic — it never refuses a call.
+`recommend_scoped`, `disambiguate`, `get_item`, `search_items`,
+`get_profile`) as a plain usage statistic — it never refuses a call.
 
 ### JSON-RPC handshake
 
@@ -1136,17 +1143,33 @@ curl -s "$BASE/api/v1/mcp" \
 
 ### Claude Desktop configuration
 
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json`
-(macOS) or the equivalent path on Windows. The Streamable-HTTP
-transport reads the `url` + `headers` block:
+The simplest route is a custom connector: on Claude's connectors page
+choose **+ Add → Add custom connector**, enter
+`https://www.likemelike.com/api/v1/mcp` and keep OAuth as the sign-in
+method. The sign-in binds the connector to the anonymous profile of
+that browser.
+
+To use a fixed agent id instead, add a bridge to
+`~/Library/Application Support/Claude/claude_desktop_config.json`
+(macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows).
+That file starts local servers only, so the remote server is wrapped
+with [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) (needs
+Node.js):
 
 ```json
 {
   "mcpServers": {
     "like-me-like": {
-      "url": "https://www.likemelike.com/api/v1/mcp",
-      "headers": {
-        "X-LML-Agent-Id": "your-stable-agent-id-here"
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://www.likemelike.com/api/v1/mcp",
+        "--header",
+        "X-LML-Agent-Id:${LML_AGENT_ID}"
+      ],
+      "env": {
+        "LML_AGENT_ID": "your-stable-agent-id-here"
       }
     }
   }

@@ -2130,7 +2130,7 @@
     "/api/v1/mcp": {
       "post": {
         "summary": "MCP (Model Context Protocol) Streamable-HTTP transport",
-        "description": "JSON-RPC 2.0 endpoint exposing the agent surface as a standard MCP server. Tools: 7 atomic recommend / catalog tools (recommend_cross, recommend_scoped, disambiguate, get_item, search_items, query_items, get_profile), 3 me-introspection tools (get_my_profile, list_my_gifts, refresh_my_summary), 2 feed tools (recommend_more, get_popular), 6 account-management tools (delete_my_account, set_training_consent, set_share_settings, log_rating, submit_reason_feedback, set_rating), 3 save-for-later tools (save_item, list_saved_items, remove_saved_item), and a high-level 'ask' tool that wraps /api/v1/chat. Methods: initialize, tools/list, tools/call, ping. Auth via X-LML-Agent-Id header — same as the rest of /api/v1/*.",
+        "description": "JSON-RPC 2.0 endpoint exposing the agent surface as a standard MCP server. The tools/list response is the current list of tools: recommendations (recommend_cross, recommend_scoped), catalog queries and look-ups (query_items, get_popular, search_items, disambiguate, get_item), the user's profile, ratings and saved items, and a conversational 'ask' tool that wraps /api/v1/chat. Methods: initialize, tools/list, tools/call, ping. Auth via X-LML-Agent-Id header — same as the rest of /api/v1/*.",
         "requestBody": {
           "required": true,
           "content": {
