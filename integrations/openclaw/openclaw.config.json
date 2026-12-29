@@ -4,6 +4,7 @@
       "like-me-like": {
         "url": "https://www.likemelike.com/api/v1/mcp",
         "transport": "streamable-http",
+        "requestTimeoutMs": 120000,
         "headers": {
           "X-LML-Agent-Id": "replace-with-your-stable-id"
         }

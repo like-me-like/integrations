@@ -1,3 +1,6 @@
+# For Custom GPT Actions, which OpenAI retired on 2026-12-11. Kept until
+# 2027-02-28 for workspaces with an approved deferral. New integrations:
+# use the MCP server, see README.md in this folder.
 openapi: 3.1.0
 info:
   title: Like Me Like

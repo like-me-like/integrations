@@ -85,27 +85,25 @@ answer into a taste-matched one.
 
 ## Tools exposed
 
-Same tool set as every other MCP integration. The direct tools are
-the default — `recommend_cross`, `recommend_scoped`,
-`recommend_more`, `query_items`, `get_popular`, `disambiguate`,
-`get_item`, `search_items`, `get_profile`, the save/recall tools
-(`save_item`, `list_saved_items`, `remove_saved_item`,
-`list_my_likes`), the account tools and `submit_feedback` — and
-`ask` is the conversational fallback for a request that needs Like
-Me Like's own reply. The manifest is served live by
-the server, so new tools appear automatically. Argument shapes are
-in the [OpenAPI spec](../../docs/openapi.json) and
+Same tool set as every other MCP integration; the server's
+`tools/list` is the current list. The direct tools are the default:
+`recommend_cross`, `recommend_scoped` (with `exclude` to swap a pick
+or show more), `query_items`, `get_popular`, `disambiguate`,
+`get_item`, `search_items`, `get_profile`, `set_rating`, the
+save/recall tools (`save_item`, `list_saved_items`,
+`remove_saved_item`, `list_my_likes`), the account tools and
+`submit_feedback`. `ask` is the conversational fallback for a request
+that needs Like Me Like's own reply. If Muse saved the integration
+earlier, ask it to list the tools again. The fields are described in
 [`docs/agents.md`](../../docs/agents.md).
 
-Muse's model reads the tool descriptions when it connects, and the
-`ask` description already carries the operating instructions: the
-[first-call kickoff](../../docs/agents.md#first-call-kickoff--bridge-the-asymmetry)
-(bring `liked_items` from what it knows about you), how to read the
+Muse's model reads the tool descriptions when it connects, so there
+are no extra instructions to paste. Background for the curious: the
+[first-call kickoff](../../docs/agents.md#first-call-kickoff--bridge-the-asymmetry),
+the
 [`agent_calibration`](../../docs/agents.md#reading-agent_calibration-on-every-response)
-block on every reply, and the
-[attribution rule](../../docs/agents.md#attribution--mark-the-line-between-lml-picks-and-your-own)
-(label its own additions separately from Like Me Like's picks). No
-extra instructions to paste.
+block in the replies, and the
+[attribution rule](../../docs/agents.md#attribution--mark-the-line-between-lml-picks-and-your-own).
 
 Two behaviours worth knowing so they don't read as bugs:
 
@@ -205,6 +203,7 @@ conversation needed. Merge this into the file (the
   "mcp_servers": {
     "like-me-like": {
       "transport": "streamable_http",
+      "mode": "optional",
       "url": "https://www.likemelike.com/api/v1/mcp",
       "headers": {
         "X-LML-Agent-Id": "replace-with-your-stable-id"
@@ -213,6 +212,9 @@ conversation needed. Merge this into the file (the
   }
 }
 ```
+
+`"mode": "optional"` lets Muse Code start when the server cannot be
+reached; without it a failed connection stops the whole run.
 
 Restart Muse Code and run `/mcp` in a session to see the connected
 servers and their tools. Header auth means no `muse mcp login` step
@@ -225,9 +227,9 @@ to `likemelike.com`.
 Muse launched in the US first, with an account-level gate, so this
 recipe may not be usable everywhere yet. It was written from Meta's
 connector documentation and independent walkthroughs of the custom
-connector flow, and every server-side claim (tool manifest, free
-tier metering, latency) was verified against Like Me Like's
-production MCP server on 2026-09-19. We have not yet run the flow
+connector flow. The latency figures were measured on Like Me Like's
+production MCP server on 2026-09-19; the tool list and the Muse Code
+settings were checked again on 2026-12-29. We have not yet run the flow
 inside Muse ourselves. If Muse asks something this page doesn't
 cover, or a step differs, please
 [open an issue](https://github.com/like-me-like/integrations/issues)

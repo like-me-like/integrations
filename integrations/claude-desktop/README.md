@@ -1,29 +1,39 @@
-# Claude Desktop
+# Claude and Claude Desktop
 
-Claude Desktop (the macOS / Windows app) connects to Like Me Like as
-a remote MCP server.
+Claude connects to Like Me Like as a remote MCP server. A connector
+you add works in Claude on the web, in the desktop app and on your
+phone.
 
-## Recommended path: Connectors UI
+## Recommended: a custom connector
 
-The current MCP spec routes remote (HTTP) servers through Claude
-Desktop's **Settings → Connectors → Add custom connector**. Paste
-the URL, choose header-based auth, and add the `X-LML-Agent-Id`
-header value when prompted.
+1. In Claude, open the connectors page and choose **+ Add → Add
+   custom connector**. On Team and Enterprise plans an owner adds it
+   under **Organization settings → Connectors**.
+2. Enter the URL `https://www.likemelike.com/api/v1/mcp` and click
+   **Continue**.
+3. Under **Sign-in method**, keep **OAuth**. The server publishes the
+   OAuth discovery documents and accepts both of Claude's ways to
+   identify itself (CIMD and automatic registration), so there is no
+   client id or secret to fill in.
+4. Click **Add**, then **Connect**. Like Me Like's consent page opens
+   in your browser; click **Allow**.
 
-- **URL:** `https://www.likemelike.com/api/v1/mcp`
-- **Transport:** Streamable HTTP (auto-detected)
-- **Header:** `X-LML-Agent-Id: <your-stable-id>`
+The sign-in binds the connector to the anonymous Like Me Like profile
+of that browser: no account, no e-mail. Use the browser you use for
+[likemelike.com](https://www.likemelike.com) if you want both to share
+one profile.
 
-The "stable id" is any 8–256 char ASCII string that uniquely
-identifies the end-user across sessions. Reuse the same value across
-calls so the shadow profile builds up — see
-[`docs/agents.md`](../../docs/agents.md).
+Claude also offers a fixed header (**API key → Custom header**), but
+only for header names it has approved. We have not confirmed that
+`X-LML-Agent-Id` is one of them, so use OAuth here.
 
-## Alternative: stdio bridge for `claude_desktop_config.json`
+## Alternative: a bridge in `claude_desktop_config.json`
 
-If you prefer to manage servers via the JSON config file (or the
-Connectors UI isn't available in your build), wrap the remote server
-with [`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
+That file starts local servers only; an entry with just a `url` does
+not work there. To use a fixed id instead of the sign-in, wrap the
+remote server with
+[`mcp-remote`](https://www.npmjs.com/package/mcp-remote). It needs
+Node.js and works in the desktop app only:
 
 ```json
 {
@@ -38,73 +48,77 @@ with [`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
         "X-LML-Agent-Id:${LML_AGENT_ID}"
       ],
       "env": {
-        "LML_AGENT_ID": "your-stable-id-here"
+        "LML_AGENT_ID": "replace-with-your-stable-id"
       }
     }
   }
 }
 ```
 
+The stable id is 8–256 printable ASCII characters without spaces.
+Reuse the same value so your taste profile builds up.
+
 Config locations:
 
 - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
 - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 
-Restart Claude Desktop after editing. You should see the Like Me
-Like tools listed in the tool inspector — the natural-language
-`ask` plus the atomic set (`recommend_cross`, `recommend_scoped`,
-`recommend_more`, `query_items`, `get_popular`, `disambiguate`,
-`get_item`, `search_items`, `get_profile`, save/recall tools,
-`submit_feedback`). The manifest is served live by the server, so
-new tools appear automatically without a config change. Good
-starters: `query_items` (criteria queries — "Italian films from the
-70s") and `get_popular` (what's trending, no seed needed).
+Restart Claude Desktop after editing.
+
+## Claude Code
+
+```bash
+claude mcp add --transport http like-me-like \
+  https://www.likemelike.com/api/v1/mcp \
+  --header "X-LML-Agent-Id: replace-with-your-stable-id"
+```
+
+The [Claude Skill](../claude-skill/) is an optional addition that
+tells Claude when to use which tool.
 
 ## How Claude uses the tools
 
-The MCP `ask` tool's description (served fresh from the LMLM
-server every time Claude Desktop connects) carries explicit
-guidance:
+The server sends usage instructions when Claude connects, and every
+tool carries its own description, so there is nothing to paste. In
+short:
 
-- **First-call kickoff** — Claude bridges the asymmetry by bringing
-  concrete `liked_items` from your prior conversation history on
-  the first call, either as confident extraction (passes them
-  directly) or propose-and-confirm ("I'll factor in X, Y, Z that
-  you've mentioned loving — that OK?").
-- **`agent_calibration`** — every response includes a programmatic
-  feedback block (`signal_quality`, `missing_signals[]`, `hint`)
-  that tells Claude per-turn what would help on the next call.
-  Claude reads this automatically; you don't need to.
+- `recommend_scoped` and `recommend_cross` for "I love X, what
+  should I read / watch / listen to".
+- `query_items` for criteria and availability ("Italian films from
+  the 70s", "a thriller on Netflix in the UK"), `get_popular` for
+  what's popular right now.
+- `set_rating` when you say which picks you like and which you don't;
+  the next answer already uses it.
+- `ask` only when a request needs Like Me Like's own written reply.
+  It is the slowest call.
 
-No extra setup needed — the tool description carries the
-instructions, so Claude sees them when MCP tools are listed.
+The list is served live, so new tools appear without a config change.
+
+The first request that carries your likes takes longer (10–30
+seconds extra, sometimes more). Later ones take seconds.
 
 ## What you can ask
-
-Once connected, just ask Claude things like:
 
 - "Based on Interstellar, what's a great book to read next?"
 - "I love Stoner, Past Lives, and Joni Mitchell. Recommend a
   restaurant in Amsterdam."
-- "My friend's birthday is next week — she's into 90s indie films.
-  Suggest a gift book." (this triggers gift mode)
-
-The direct tools are the default path (fast, structured picks);
-`ask` is the fallback for a request that needs Like Me Like's own
-conversational reply. You can also address tools directly ("use
-`disambiguate` on Dune first").
+- "My friend's birthday is next week. She's into 90s indie films.
+  Suggest a gift book." (gift mode: your own profile stays as it is)
 
 ## Cost
 
-Like Me Like is free to use: no payment, no card, no account. For a
-personal Claude Desktop install where you're the only user, one
-stable id reused across sessions is the right shape — it is your
-taste profile. Fair-use rate limits apply; see
+Like Me Like is free to use: no payment, no card, no account.
+Fair-use rate limits apply; see
 [Pricing in the top-level README](../../README.md#pricing--free-to-use).
 
-## Verification
+## Troubleshooting
 
-If Claude can't see the tools, run `tools/list` from the inspector
-or check the Claude Desktop logs (`~/Library/Logs/Claude/` on macOS).
-A 401 response means the `X-LML-Agent-Id` header is missing; a 400
-(`invalid_agent_id`) means it is malformed.
+- **Claude can't see the tools.** Check that the connector is switched
+  on for this conversation: **+ → Connectors**.
+- **401 or 400 with the bridge.** A 401 means the `X-LML-Agent-Id`
+  header is missing, a 400 (`invalid_agent_id`) that it is malformed.
+  Logs are in `~/Library/Logs/Claude/` on macOS.
+
+*Last checked against Claude's help center, the Claude Code docs and
+the live server on 2026-12-29. The connector screens were not clicked
+through.*

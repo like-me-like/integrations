@@ -61,26 +61,31 @@ def main(user_message: str) -> None:
 
     while True:
         resp = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-4-carbon",
             contents=contents,
             config=types.GenerateContentConfig(tools=tools),
         )
-        part = resp.candidates[0].content.parts[0]
-        if hasattr(part, "function_call") and part.function_call:
-            fc = part.function_call
-            print(f"[gemini] calling {fc.name} with {dict(fc.args)}")
-            result = call_lml(fc.name, dict(fc.args))
-            contents.append({"role": "model", "parts": [{"function_call": fc}]})
-            contents.append({
-                "role": "user",
-                "parts": [{
-                    "function_response": {"name": fc.name, "response": {"result": result}}
-                }],
+        # Send the model's turn back unchanged: it can carry a thought
+        # signature that Gemini needs on the next request.
+        turn = resp.candidates[0].content
+        calls = [p.function_call for p in turn.parts if p.function_call]
+        if not calls:
+            print(resp.text)
+            return
+        contents.append(turn)
+        parts = []
+        for fc in calls:
+            args = dict(fc.args or {})
+            print(f"[gemini] calling {fc.name} with {args}")
+            result = call_lml(fc.name, args)
+            parts.append({
+                "function_response": {
+                    "id": fc.id,
+                    "name": fc.name,
+                    "response": {"result": result},
+                }
             })
-            continue
-        # Final natural-language reply.
-        print(part.text or resp.text)
-        return
+        contents.append({"role": "user", "parts": parts})
 
 
 if __name__ == "__main__":

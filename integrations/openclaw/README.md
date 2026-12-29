@@ -1,32 +1,51 @@
 # OpenClaw + ClawHub
 
-[OpenClaw](https://docs.openclaw.ai) supports MCP servers natively
-via Streamable-HTTP transport with header auth. Connecting Like Me
-Like is a config-snippet, not a custom plugin.
+[OpenClaw](https://docs.openclaw.ai) connects to remote MCP servers
+over Streamable HTTP and can send a fixed header with every request.
+Connecting Like Me Like is one command or one config block; no plugin
+needed.
 
 ## Files
 
-- [`openclaw.config.json`](openclaw.config.json) — the MCP server
-  block to merge into your OpenClaw config.
-- [`SKILL.md`](SKILL.md) — optional ClawHub skill that nudges the
-  agent toward Like Me Like for taste questions.
-- [`clawmanifest.json`](clawmanifest.json) — capability declaration
-  matching the skill (per OpenClaw 2026 spec).
+- [`openclaw.config.json`](openclaw.config.json): the MCP server
+  block to merge into your OpenClaw config
+  (`~/.openclaw/openclaw.json`).
+- [`SKILL.md`](SKILL.md): optional skill that tells the agent when to
+  use which Like Me Like tool.
 
 ## Quick start
 
-1. Copy the `mcp.servers.like-me-like` block from
-   [`openclaw.config.json`](openclaw.config.json) into your OpenClaw
-   config.
-2. Replace `replace-with-your-stable-id` with a stable end-user
-   identifier (8–256 ASCII chars; reuse it across calls).
-3. Restart OpenClaw. The Like Me Like tools should appear in the
-   tool list.
-4. (Optional) Drop the `SKILL.md` + `clawmanifest.json` into a
-   ClawHub skill folder so the agent prefers Like Me Like for
-   taste-recommendation patterns.
+1. Pick a stable id: 8–256 printable ASCII characters without spaces,
+   for example `openclaw-` followed by a long random string. This id
+   *is* your taste profile. Keep it to yourself and reuse it; a new id
+   starts an empty profile.
+2. Add the server:
 
-## Config snippet
+   ```bash
+   openclaw mcp add like-me-like \
+     --url https://www.likemelike.com/api/v1/mcp \
+     --transport streamable-http \
+     --header 'X-LML-Agent-Id=replace-with-your-stable-id' \
+     --timeout 120 \
+     --no-probe
+   ```
+
+   `--header` takes `name=value`, with an equals sign. `--no-probe`
+   saves without connecting, which `add` needs while the Gateway is
+   running.
+3. Check the connection. Stop the Gateway first, because a probe does
+   not work while it runs:
+
+   ```bash
+   openclaw mcp doctor like-me-like --probe
+   ```
+
+4. Start the Gateway and a new chat, and ask for something you would
+   like to watch or read.
+
+## The same in config
+
+Instead of the command, merge this under `mcp.servers`:
 
 ```json
 {
@@ -35,6 +54,7 @@ Like is a config-snippet, not a custom plugin.
       "like-me-like": {
         "url": "https://www.likemelike.com/api/v1/mcp",
         "transport": "streamable-http",
+        "requestTimeoutMs": 120000,
         "headers": {
           "X-LML-Agent-Id": "replace-with-your-stable-id"
         }
@@ -44,94 +64,107 @@ Like is a config-snippet, not a custom plugin.
 }
 ```
 
-## Tools exposed
+- Leave `transport` in: without it OpenClaw uses SSE, which this
+  server does not offer.
+- `requestTimeoutMs` gives the first personal request room. That one
+  is slow (up to about a minute with `ask`); later ones take seconds.
+- `openclaw mcp doctor` warns about a value written directly in
+  `headers`. To keep the id out of the file, write
+  `"${LML_AGENT_ID}"` and set that environment variable for the
+  Gateway.
 
-Once connected, OpenClaw sees the full live MCP tool set (`tools/list`
-shows it; direct tools are the default, `ask` is the conversational
-fallback):
+## Optional: the skill
+
+```bash
+mkdir -p ~/.openclaw/workspace/skills/like-me-like
+curl -fL https://raw.githubusercontent.com/like-me-like/integrations/main/integrations/openclaw/SKILL.md \
+  -o ~/.openclaw/workspace/skills/like-me-like/SKILL.md
+openclaw skills list
+```
+
+Start a new session with `/new`, or run `openclaw gateway restart`, to
+load it. The skill works without any `requires` entry: OpenClaw can
+gate a skill on programs, environment variables and config paths, not
+on an MCP server, so add the server first.
+
+## Tools
+
+The server's `tools/list` response is the current list. The tools you
+will use most:
 
 | Tool | Use |
 | --- | --- |
-| `recommend_cross` | Multi-category recommendations from a seed |
-| `recommend_scoped` | One pick in a single category |
-| `recommend_more` | Single-slot top-up to swap one pick out |
-| `get_popular` | "What's popular right now" feed, no LLM cost |
-| `query_items` | Criteria and availability queries ("Italian films from the 70s") |
-| `disambiguate` | Resolve "Dune" → 1965 novel / 2021 film / etc. |
-| `get_item` | Item detail by id |
-| `search_items` | Title-prefix browse |
-| `get_profile` | Public taste profile by slug, or caller's own profile without a slug |
-| `ask` | Conversational fallback — only when Like Me Like's own reply is needed |
+| `recommend_scoped` | "I love X, what's a good book?": 8–12 picks in one category. Pass titles already shown in `exclude` to swap a pick or show more |
+| `recommend_cross` | The same across several categories (three at most per call) |
+| `query_items` | Criteria and availability ("Italian films from the 70s", "a thriller on Netflix in the UK") |
+| `get_popular` | What's popular right now, no starting title needed |
+| `disambiguate`, `search_items`, `get_item` | Find or look up one title |
+| `set_rating` | Record a like or dislike; the next call uses it |
+| `save_item`, `list_saved_items`, `remove_saved_item` | A list for later |
+| `list_my_likes`, `get_my_profile` | What Like Me Like knows about the user |
+| `ask` | Like Me Like's own written reply. The slowest call; only for a request the tools above cannot carry |
 
-Plus profile introspection (`get_my_profile`, `list_my_gifts`,
-`refresh_my_summary`), save/recall (`save_item`, `list_saved_items`,
-`remove_saved_item`, `list_my_likes`), account management
-(`delete_my_account`, `set_training_consent`, `set_share_settings`,
-`log_rating`, `submit_reason_feedback`, `set_rating`), and
-`submit_feedback`. The server's `tools/list` response is the full,
-current list; [`SKILL.md`](SKILL.md) says when to use which.
+Account tools (`delete_my_account`, `set_training_consent`,
+`set_share_settings`) and `submit_feedback` are there as well. To hide
+a tool from your agent:
 
-## Using in a WhatsApp / Discord channel
+```bash
+openclaw mcp tools like-me-like --exclude delete_my_account
+```
 
-OpenClaw wired into WhatsApp (or any messaging channel) is the
-canonical use-case for Like Me Like. The agent turns inbound
-messages into tool calls — the direct tools by default, `ask` when
-it needs Like Me Like's own conversational reply — and renders the
-returned picks as the outbound reply.
+## In WhatsApp, Discord and other channels
 
-When the host channel knows useful end-user signals (name from
-contact, language from phone settings, country from phone code),
-pass them through the tool's optional fields. The example shows
-`ask`; `recommend_cross` and `recommend_scoped` take the same
-personalisation fields:
+Once the server is connected, the agent can use it in every channel
+OpenClaw is connected to. Pass what you know about the user: `locale`
+for language and market, the works they love in `liked_items`, the
+ones they reject in `disliked_items`. An example call:
 
 ```json
 {
-  "name": "ask",
+  "name": "recommend_scoped",
   "arguments": {
-    "message": "What should I read next?",
-    "locale": "en",
-    "display_name": "Sam",
-    "first_touch": {
-      "country": "US",
-      "timezone": "America/New_York",
-      "device": "mobile",
-      "referrer": "whatsapp"
-    },
+    "item": "Interstellar",
+    "target_category": "book",
+    "locale": "en-US",
     "liked_items": [
-      {"title":"Interstellar","category":"movie"},
-      {"title":"Stoner","category":"book"}
-    ]
+      {"title": "Interstellar", "category": "movie"},
+      {"title": "Stoner", "category": "book"}
+    ],
+    "request_text": "I loved Interstellar and Stoner, what should I read next?"
   }
 }
 ```
 
-The first call with `liked_items` triggers cohort matching against
-similar users (~10–30 s extra latency). Subsequent calls under the
-same `X-LML-Agent-Id` skip the prep — cohort signal stays warm.
+### More than one person
 
-For WhatsApp specifically, derive the `X-LML-Agent-Id` from the
-end-user's phone number — `sha256(phone_number)` works well — so
-each end-user gets their own shadow profile that builds up across
-conversations.
+The header in the config is the same for every message, so everyone
+who talks to your OpenClaw shares one taste profile. That is right for
+a personal install and wrong for a group.
 
-## Cost & identity — important for multi-tenant bots
+OpenClaw documents a separate sign-in per person for servers that
+support OAuth, which this one does: `auth: "oauth"` with
+`oauth.identity: "per-requester"`, instead of the header. It needs a
+public HTTPS address for your Gateway. See
+[Separate accounts for each person](https://docs.openclaw.ai/cli/mcp/transports#separate-accounts-for-each-person).
+We have not tried this combination yet.
 
-Like Me Like is free to use: no payment, no card, no account. What
-still matters is the id:
+If you write your own bot, send one id per end-user yourself, for
+example a keyed hash of the channel and the user id.
 
-- Because the agent ID is per-end-user (you're hashing the phone
-  number, Discord user id, etc.), every user you onboard gets their
-  own taste profile. One shared id would blend all your users'
-  tastes into one profile.
-- Fair-use rate limits apply per id.
+## Cost
 
-See [Pricing in the top-level README](../../README.md#pricing--free-to-use).
+Like Me Like is free to use: no payment, no card, no account.
+Fair-use rate limits apply per id. See
+[Pricing in the top-level README](../../README.md#pricing--free-to-use).
 
-## Known issue
+## Troubleshooting
 
-OpenClaw issue #66940 reports that older Streamable-HTTP clients
-sometimes omit the `Accept: application/json, text/event-stream`
-header. Like Me Like's `/api/v1/mcp` server tolerates a single
-`Accept` value, so this shouldn't bite you, but flag it to the
-OpenClaw team if you see odd 406 responses.
+- **401 / 400.** A 401 (`missing_agent_id`) means the header is
+  missing, a 400 (`invalid_agent_id`) that its value is malformed.
+- **No tools in the chat.** The `minimal` tool profile leaves MCP
+  tools out; `coding` and `messaging` include them.
+- **A call times out.** Raise `requestTimeoutMs`, then ask again. What
+  the first attempt learned is normally kept.
+
+*Last checked against docs.openclaw.ai and the live server on
+2026-12-29. The commands were not run on an OpenClaw install.*

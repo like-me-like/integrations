@@ -6,7 +6,7 @@
 //
 // Run:  node example.mjs "Recommend a book based on Interstellar"
 
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -51,24 +51,26 @@ async function main(userMessage) {
   // eslint-disable-next-line no-constant-condition
   while (true) {
     const resp = await client.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-4-carbon",
       contents,
       config: { tools },
     });
-    const part = resp.candidates[0].content.parts[0];
-    if (part.functionCall) {
-      const { name, args } = part.functionCall;
+    // Send the model's turn back unchanged: it can carry a thought
+    // signature that Gemini needs on the next request.
+    const turn = resp.candidates[0].content;
+    const calls = turn.parts.filter((p) => p.functionCall).map((p) => p.functionCall);
+    if (calls.length === 0) {
+      console.log(resp.text);
+      return;
+    }
+    contents.push(turn);
+    const parts = [];
+    for (const { id, name, args } of calls) {
       console.log(`[gemini] calling ${name} with`, args);
       const result = await callLml(name, args);
-      contents.push({ role: "model", parts: [{ functionCall: part.functionCall }] });
-      contents.push({
-        role: "user",
-        parts: [{ functionResponse: { name, response: { result } } }],
-      });
-      continue;
+      parts.push({ functionResponse: { id, name, response: { result } } });
     }
-    console.log(part.text ?? resp.text);
-    return;
+    contents.push({ role: "user", parts });
   }
 }
 

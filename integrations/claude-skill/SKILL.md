@@ -1,7 +1,7 @@
 ---
 name: like-me-like
 description: Cross-domain taste recommendations from Like Me Like. Use when the user asks for a book, film, song, place, food, or other item based on something else they love. Uses the direct tools by default (`recommend_cross`, `recommend_scoped`, `query_items`, `disambiguate`), with the `ask` tool as the conversational fallback. Pass any liked items, disliked items, demographics, or display name the user has shared — they materially improve recommendation quality.
-lml_skill_version: "2026-12-13"
+lml_skill_version: "2026-12-29"
 lml_skill_canonical_url: "https://raw.githubusercontent.com/like-me-like/integrations/main/integrations/claude-skill/SKILL.md"
 allowed-tools:
   - "mcp__like-me-like__*"
@@ -16,7 +16,7 @@ recommendations.
 ## First-call kickoff — bridge the asymmetry
 
 You know this user from prior conversation; Like Me Like does not.
-On the FIRST `ask` call for a new end-user, the single most valuable
+On the FIRST call for a new end-user, the single most valuable
 thing you can do is bring concrete anchors from what YOU already
 know about them — both `liked_items[]` AND `disliked_items[]`.
 
@@ -52,8 +52,9 @@ Recognise these patterns:
 - **Cross-domain:** "What's a good [item_in_category_A] based on [item_in_category_B]?",
   "Recommend [a-restaurant/a-place/a-book/etc.] for someone who loves [creator-or-work]",
   "What [category] goes with [seed_item]?"
-- **Single-pick:** "Give me one [item_in_category] like [seed_item]." (use
-  `recommend_scoped`)
+- **One category:** "Give me a [item_in_category] like [seed_item]." →
+  `recommend_scoped`. It returns 8–12 picks in that category; for a
+  quick single answer, show the first.
 - **Disambiguation:** "Recommend something like [ambiguous_term]." → first
   call `disambiguate("[ambiguous_term]")` to pick the right interpretation
   (when one term resolves to multiple distinct works — novel / film /
@@ -106,12 +107,13 @@ even one. Other useful fields:
 You don't need to re-ask the user for these on every turn; pass
 whatever you already know from the conversation context.
 
-## Cell budget — at most ~10 results per call
+## Result budget — 8–12 per call
 
 `recommend_cross` enforces `categories.length × variants.length ≤ 5`.
-Each cell yields ~2 picks, so a single call returns at most ~10
-results. If the user asks for more, split into parallel calls and
-merge the results.
+Each call returns 8–12 results, spread over those cells, so fewer
+categories means more picks in each. `recommend_scoped` puts the
+whole batch in one category. If the user asks for more, split into
+parallel calls and merge the results.
 
 **A second, tighter limit: at most the FIRST 3 categories you list
 are served per `recommend_cross` call** — extra categories beyond 3
@@ -121,7 +123,7 @@ than 3 domains, split across multiple calls and merge (cheap and
 fast). Don't list 5 categories expecting 5 rails back.
 
 This budget caps result **count**, not speed: spanning several
-categories in one call is fast, so go BROAD freely — don't avoid a
+categories in one call is fast, so go BROAD freely. Don't avoid a
 wide cross-domain mix for performance, and don't pre-warn the user
 that breadth will take a while (it won't). The only call that takes
 a noticeably longer moment is the FIRST personalised one for a
@@ -142,7 +144,7 @@ thing", use `recommend_scoped` on the seed's own category, or set
 
 ## Supported categories
 
-LMLM accepts these category ids (English aliases also resolve):
+Like Me Like accepts these category ids (English aliases also resolve):
 `book`, `movie`, `song`, `tv_series`, `documentary`, `podcast`,
 `video`, `game`, `image`, `article`, `magazine`, `comic_or_manga`,
 `persoon`, `artiest`, `acteur`, `influencer`, `plaats`,
@@ -187,10 +189,10 @@ Anti-pattern: 5 picks as a flat list with no marking of which came
 from LML and which you added. Be proactive — mark the boundary on
 first delivery, not only when challenged.
 
-## Read `agent_calibration` after every `ask` call
+## Read `agent_calibration` after every `ask` or `recommend_*` call
 
-Every `ask` response includes `agent_calibration` in
-`structuredContent` — programmatic feedback about the signal quality
+Every `ask`, `recommend_cross` and `recommend_scoped` response
+includes `agent_calibration` in `structuredContent` — programmatic feedback about the signal quality
 of THIS turn and what to send next time:
 
 ```json
@@ -243,16 +245,15 @@ a single round-trip:
 ## Wikipedia URLs in recommendations
 
 Each recommendation may carry a `wikipedia_url` field — a full
-link to the Wikipedia page, locale-aware where available (Dutch
-users get `nl.wikipedia.org`, English fallback when localised
-article is missing). Absent when lookup failed.
+link to the Wikipedia page in the user's language where that
+article exists, in English otherwise. Absent when lookup failed.
 
 Optional to surface. Don't fabricate URLs when the field is
 absent.
 
-## Cheap starting points: `get_popular`, `query_items` and `recommend_more`
+## Cheap starting points: `get_popular` and `query_items`
 
-Three tools give the user picks without paying for a full
+Two tools give the user picks without paying for a full
 recommendation generation. Reach for them when they fit — they're
 much cheaper (and faster) than `recommend_cross` / `recommend_scoped`.
 
@@ -261,16 +262,17 @@ user's locale + categories. Same picks the Like Me Like homepage
 shows. Reach for this when:
 
 - The user asks for a starting point with NO anchor — "what's
-  trending?", "give me a good film for tonight", "wat is populair?",
+  trending?", "give me a good film for tonight",
   "what should I check out first?".
 - You want a vibe-based opener you can frame in one sentence rather
   than firing a recommend.
 
-No LLM call — served straight from the catalog. Personalises to the user's cohort when they have learned
-signal; cold-start users get a global popularity baseline.
+No LLM call — served straight from the catalog. Personalises to the
+user's cohort when they have learned signal; cold-start users get
+a global popularity baseline.
 
 ```json
-{ "locale": "nl", "categories": ["movie", "book"] }
+{ "locale": "en-US", "categories": ["movie", "book"] }
 ```
 
 **`query_items`** — structured catalog query for CRITERIA requests:
@@ -285,6 +287,11 @@ ordered by the user's own taste). Results are personalized toward
 the user's cohort when one exists, exclude their already-rated
 titles, and come back as standard cards (max 30).
 
+For "recent", "new" or "latest", pass `released_within_years` (3 for
+recent, 1 for new) instead of working out a year yourself: the
+server counts back from today. The catalog knows when a work was
+released, not when a provider added it.
+
 Routing rule: prefer it over `recommend_cross` whenever the user
 describes criteria — AND for seed-similar asks that carry a filter.
 "A film like Project Hail Mary I can watch on Netflix" is
@@ -297,25 +304,14 @@ to `recommend_*`. For availability-in-a-market questions, always
 make a fresh region-scoped `query_items` call — never answer from
 provider links remembered from an earlier, unscoped result.
 
-**`recommend_more`** — single-slot top-up. Use when picks are
-already on screen and the user asks to swap ONE out: "give me a
-different book for that slot", "another option in films, not that
-one". Pass:
+## Swapping a pick, or showing more
 
-- `item` — the same enriched SOURCE line the original recommend
-  call worked from (NOT the user's raw query).
-- `originalLang` — the 2/3-letter ISO code from the original
-  response (or `und` for inputs without a single cultural origin).
-- `category` + `variant` — the slot you're replacing.
-- `exclude` — titles already seen in this slot (max 32).
-
-Faster than re-running `recommend_cross` because it only renders
-one pick.
-
-When in doubt between `recommend_more` and `recommend_scoped`:
-use `recommend_more` if the user is asking for a swap in a slot
-that's already on screen; `recommend_scoped` if you want a fresh
-focused pick from scratch.
+When picks are on screen and the user wants a different one ("another
+book instead of that one") or simply more, call `recommend_scoped`
+again with the same `item`, that slot's `target_category`, and every
+title already shown in `exclude` (max 32). `exclude` only prevents
+repeats: if the user rejected a pick, put it in `disliked_items` as
+well, so later picks steer away from it.
 
 ## Save vs Like — critical distinction
 
@@ -336,33 +332,30 @@ corrupts the user's profile.
 
   | Confidence | When | Pattern (recognise across languages) |
   |---|---|---|
-  | **1.0** | Declarative explicit claim with clear prior experience, no hedge | "[item] is my [favourite/best/comfort] [category]"; "[item] was [strong-positive-past-tense]"; "I love [item]"; "I've been [verb-of-experience] [item] for years"; "[item] vond ik top, ken ik al" |
-  | **0.85-0.95** | Explicit claim with a softening hedge ("I think", "denk dat", "best wel", "kind of", "vrij", "sort of") | "I think I really liked [item]", "[item] is best wel leuk, kijk het regelmatig" |
+  | **1.0** | Declarative explicit claim with clear prior experience, no hedge | "[item] is my [favourite/best/comfort] [category]"; "[item] was [strong-positive-past-tense]"; "I love [item]"; "I've been [verb-of-experience] [item] for years" |
+  | **0.85-0.95** | Explicit claim with a softening hedge ("I think", "kind of", "sort of", "pretty") | "I think I really liked [item]", "[item] is kind of fun, I put it on now and then" |
   | **0.5-0.7** | Casual mention, prior experience implied but not asserted | "I was in [place] recently and it was magical", "that [adjective] [item] [time-ago] was strong" |
-  | **0.2-0.4** | Ambiguous ack on a fresh suggestion (no prior-experience claim) | "[item] is leuk" / "sounds good" / "klinkt aardig" / "interesting" — when the item was JUST suggested THIS turn and the user makes no claim of prior contact |
+  | **0.2-0.4** | Ambiguous ack on a fresh suggestion (no prior-experience claim) | "[item] is nice" / "sounds good" / "interesting" — when the item was JUST suggested THIS turn and the user makes no claim of prior contact |
 
   Pass `confidence_source: "explicit_like" | "casual_mention" |
-  "ambiguous_ack"` alongside so the operator can see why you
-  chose the value. Default when omitted: 1.0 (full strength) —
-  backwards compat for seed inserts.
+  "ambiguous_ack"` alongside to record why you chose the value.
+  Default when omitted: 1.0 (full strength).
 
   **Don't under-grade declarative claims.** Unhedged superlatives
   or first-person past-tense state verbs ("[item] was [strong-
-  positive]", "[item] vond ik top, ken ik al", "I love [item]" —
-  the pattern works across any language) ARE the 1.0 case.
+  positive]", "I love [item]"; the pattern works in any language) ARE the 1.0 case.
   Reserve 0.85-0.95 for cases where the user softens with hedge
-  words ("I think" / "denk dat" / "best wel" / "kind of" /
-  equivalents in their language). A pattern of consistently
+  words ("I think" / "kind of" / equivalents in their language). A pattern of consistently
   scoring strong claims at 0.9 produces a fuzzy taste profile
   over time.
 
   **Cohort matching weighs by confidence.** Low-confidence
-  anchors land on the profile so the brain has continuity, but
-  they don't dominate cohort retrieval. The user can reinforce
+  anchors land on the profile so there is continuity, but they
+  don't dominate cohort retrieval. The user can reinforce
   them later (e.g. the user later reports actually experiencing
   the previously-ambiguous item: "I finally [verb-of-experience]
   [item], it's beautiful" → pass the same item again with
-  confidence 0.9-1.0; dedupeAndCap keeps the higher value).
+  confidence 0.9-1.0; the higher value is kept).
 
   Low-confidence anchors do NOT auto-decay. They stay on the
   profile until the user explicitly unlikes them.
@@ -370,14 +363,13 @@ corrupts the user's profile.
 - **`save_item`** (tool) = the user wants a BOOKMARK to come
   back to this item later. Use this ONLY when the user signals
   bookmark intent — not for every positive ack. Triggers:
-  - The user uses an explicit save verb (any language): save,
-    bewaar, opslaan, bookmark, remember, onthoud, "voor later",
-    "voor me noteren", "op m'n lijst", "ga ik kijken/lezen/
-    luisteren met X".
+  - The user uses an explicit save verb, in any language: save,
+    bookmark, remember, "for later", "note that down for me", "put
+    it on my list".
   - The user explicitly asks for a bookmark / list-add.
 
   **CRITICAL: call `save_item` IMMEDIATELY when those verbs
-  fire.** Don't just say "ik zal het onthouden" in your reply
+  fire.** Don't just say "I'll remember that" in your reply
   without actually calling the tool — that's lip service. Call
   the tool; the server-side write IS the bookmark.
 
@@ -386,15 +378,14 @@ corrupts the user's profile.
 
 - **Positive ack on a fresh suggestion ≠ save.** When the user
   reacts positively to something you JUST suggested — "sounds
-  good", "interesting", "klinkt aardig", "lijkt me wel wat",
-  "[item] is leuk" (where [item] is something you just named) —
+  good", "interesting", "might be something for me",
+  "[item] is nice" (where [item] is something you just named) —
   pass it as a **liked_item with confidence 0.2-0.4 and
   confidence_source: "ambiguous_ack"** — not as save_item.
   That's a soft taste signal, not a bookmark. Only ALSO call
   save_item if the user uses an explicit save verb in the same
-  message ("sounds good, save it" / "klinkt aardig, bewaar
-  maar"). The two actions are independent and can fire together
-  when both signals are present.
+  message ("sounds good, save it"). The two actions are independent
+  and can fire together when both signals are present.
 
 - **Promotion path**: when the user later reports having
   experienced something they saved (pattern: "I [verb-of-
@@ -404,30 +395,22 @@ corrupts the user's profile.
   your next recommend_* call.
 
 - **Demotion path**: if the user reports tried-and-disliked
-  ("[the saved item] viel tegen", "it didn't land for me", "not
+  ("[the saved item] was a letdown", "it didn't land for me", "not
   for me"), do NOT add to liked_items — add to `disliked_items`
   and call `remove_saved_item` to clear the pending intent.
 
-The brain reads a `SAVED ITEMS` block above this section
-(when populated) — surface those naturally when the user asks
-"what did I save?" / "wat had ik bewaard?" / "I want to watch
-something from my list".
-
-Also useful: the `RECENT QUERIES` block lists the user's last
-~8 chat messages. Lean on it when the user references a prior
-turn ("die film waar je het laatst over had") or when you want
-continuity across conversations.
+When the user asks "what did I save?" or "I want to watch something
+from my list", call `list_saved_items`; for "what have I liked?",
+call `list_my_likes`.
 
 ## Cards over text — let the host render lists visually
 
 The response carries a structured `recommendations` array PLUS
 a `recommendations_mode` hint ("discovery" | "recall" |
-"disambiguate"). Host UIs (the LMLM website's /chat, OpenClaw,
-Claude.ai integrations, etc.) render this as interactive cards:
-image / title / reason / thumb-up / thumb-down / save buttons.
+"disambiguate"). A host that can draw cards renders this as
+interactive cards: image / title / reason / thumb-up / thumb-down / save buttons.
 Each card carries enough fields (`image_url`, `wikipedia_url`,
-`reason`, `type`, `variant`) that any host can build cards with
-the same affordances as the canonical /chat surface. Titles and
+`reason`, `type`, `variant`) for any host to build them. Titles and
 `wikipedia_url` arrive already resolved to the caller's locale
 server-side — no client-side language work needed.
 
@@ -438,13 +421,13 @@ Behavioural contract for the HOST LLM:
   `recommend_*`, `get_popular`), the items ALSO populate the
   cards the user sees. Do NOT enumerate the titles in your reply
   text — the cards are doing that visually. Frame the list
-  ("hier zijn je bewaarde films", "this is what you've liked so
+  ("here are your saved films", "this is what you've liked so
   far"), then let the cards speak.
-- Bad: "Je hebt drie films bewaard: After Yang, Primer, The
-  Creator. After Yang is samen kijken, Primer voor tech/AI, The
-  Creator nog te zien."
-- Good: "Drie films op je lijst — de cards laten zien wat je waar
-  aan toevoegde."
+- Bad: "You saved three films: After Yang, Primer, The Creator.
+  After Yang is one to watch together, Primer is for the tech side,
+  The Creator is still to see."
+- Good: "Three films on your list; the cards show why you saved
+  each one."
 
 `recommendations_mode` tells the host how to render:
 
@@ -462,22 +445,20 @@ Behavioural contract for the HOST LLM:
   treat a card-click as the user's choice for what they meant.
 
 The host MAY render text instead of cards when its surface can't
-support them (audio-only channel, voice assistant). In that case
-the host falls back to enumerating the picks in the reply text.
-Default behaviour assumes cards work — when in doubt, render cards.
+support them (a messaging channel, a voice assistant). If your
+channel only shows text, name the picks in the reply.
 
 ## Account-management tools
 
-Five tools let you manage the user's Like Me Like shadow profile
-end-to-end without going through the website. Use them when the user's intent is to manage their data,
-not to discover items.
+Three tools let you manage the user's Like Me Like profile without
+going through the website. Use them when the user's intent is to
+manage their data, not to discover items.
 
 - **`delete_my_account`** — wipe the user's account end-to-end
   (taste profile, ratings log, training events, gift sessions,
-  reason feedback, backups — all CASCADEd). Use when the user
+  reason feedback, backups). This cannot be undone. Use when the user
   asks "forget me", "delete my data", "wipe my profile".
-  Idempotent: a second call is a no-op (the auth layer
-  auto-recreates an empty shell which the call clears again).
+  Safe to repeat: a second call finds nothing left to delete.
 
 - **`set_training_consent`** — flip the user's training-data
   consent. `granted` = corpus collection on; `denied` = off (calls
@@ -493,24 +474,17 @@ not to discover items.
   says "set my name to X", "show my profile publicly", or "hide
   my profile".
 
-- **`log_rating`** — append up/down rating events to the training
-  corpus. Use when the user reacts to picks you've shown:
-  "I loved that book", "the second film was a miss". Map each
-  reaction to a `RatingLogEntry` with `signal: "up" | "down"`,
-  `category`, `recTitle`, and a stable `ratingId` (idempotency
-  key). Max 100 entries per call. Distinct from `unlike_items` —
-  rating-log is signal capture, `unlike_items` is anchor removal.
-
-- **`submit_reason_feedback`** — record the user's reaction to
-  the LLM "why this fits" line, separately from the pick itself.
-  Use when the user says "the reasoning was off" or "good
-  reasoning, but the pick wasn't for me". Pass `itemId`,
-  `reasonText` (snapshot of the original reason), `feedback`
-  (free-text reaction). Upsert: re-posting the same `itemId`
-  overwrites.
-
 These tools are reactive — call them when the user signals intent.
 Don't volunteer them.
+
+## Recording a reaction (`set_rating`)
+
+When the user reacts to a pick ("I loved that book", "the second film
+was a miss"), record it with `set_rating`: `title`, `category` and
+`signal`, which is `up`, `down` or `remove` (takes an earlier rating
+back). The next call already uses it. If the pick was fine but the
+reason given for it was off, that is feedback about the service:
+file it with `submit_feedback`.
 
 ## Filing feedback (`submit_feedback`)
 
@@ -524,16 +498,6 @@ situations: relay a user complaint (`reported_by_user: true`,
 tell them it's been logged) or file autonomously when you observe
 a clear defect. Reviewed daily; free. NOT for taste signals —
 likes/dislikes belong in ratings — and not for questions.
-
-## Popular-on-display — telling the brain what's on screen
-
-If your surface renders a popular-picks strip alongside the chat,
-pass `popular_picks: { categories_visible: [...],
-variants_visible: [...] }` on the FIRST/opener `ask` call so the
-brain's greeting can reference the variety the user can already
-see instead of redundantly proposing it. Titles aren't passed —
-the cards do the visual work. Skip this field entirely when you
-don't render such a strip.
 
 ## Earn trust by drawing out preferences
 
@@ -558,16 +522,16 @@ Spend a turn or two getting to know them:
 - **Ask focused questions that invite concrete answers.**
   Avoid: "What do you like?" (too broad — produces non-answers).
   Prefer: "What's the last film that genuinely surprised you?"
-  or "Wat is een boek waar je iemand altijd over vertelt?".
-- **Pick a domain the user has already signalled.** "Welke film?"
+  or "Which book do you always tell people about?".
+- **Pick a domain the user has already signalled.** "Which film?"
   → ask about films, not about hobbies. Stay close to their
   framing.
 - **Reflect back what you understand.** Before firing the
-  recommend, paraphrase: "ah, dus iets wat aandacht vraagt, niet
-  popcorn-mode" — then call the tool. Demonstrates listening.
-- **Match tone to the user.** Playful "wat is jouw guilty pleasure
-  film?" works for casual messages. "Een film die je nog steeds
-  bezig houdt?" works for thoughtful ones. Serious for serious,
+  recommend, paraphrase: "ah, so something that asks for attention,
+  not popcorn mode" — then call the tool. Demonstrates listening.
+- **Match tone to the user.** Playful "what's your guilty
+  pleasure film?" works for casual messages. "Is there a film you
+  still think about?" works for thoughtful ones. Serious for serious,
   warm for warm, dry humour for dry humour. Read the room each
   turn; don't commit to one register.
 
@@ -582,32 +546,10 @@ The bar: after three or four exchanges, the user should think
 "this thing knows me" — not because you guessed lucky, but
 because you actually listened.
 
-Use the persisted context that lands above this section
-(`USER NAME`, `USER DEMOGRAPHICS`, `USER LANGUAGES`,
-`USER FIRST VISIT`, `USER PART OF DAY`, `USER TASTE PROFILE`,
-`REFINED COHORT`). They're free signal — the user already gave
-them by visiting the site and asking this question. Address them
-by name when natural; let their languages, how they came in and
-the part of the day steer your choices (someone visiting from a
-podcast review site cares about podcasts; evening or night vs
-daytime changes how energetic vs contemplative a pick should
-feel) — and keep those three out of your words: no remark about
-the hour, the day, how they arrived, their device or where they
-are.
-
-The `REFINED COHORT` block (when present) is the most useful
-cohort signal for THIS turn: the server embedded the user's
-current question and found similar-tasted users, then surfaced
-their top likes. Lean on it for query-relevant picks (e.g. the
-user asked about "iets voor onder het koken" → REFINED COHORT
-likely lists items that other "ambient/easy-listening" users
-loved). The `USER TASTE PROFILE` block stays useful for
-long-term taste; `REFINED COHORT` captures this-turn intent.
-
-Don't ask permission before adding anchors ("zal ik dit
-onthouden?"). The user already volunteered the signal by
+Don't ask permission before adding anchors ("shall I
+remember that?"). The user already volunteered the signal by
 mentioning it. They can always retract via "actually I don't
-love X" (which you map to `unlike_items`, rule 14).
+love X" (which you map to `unlike_items`).
 
 ## Reply style
 

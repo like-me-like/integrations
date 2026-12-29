@@ -52,7 +52,7 @@ across AI agent platforms, chat apps, and developer toolchains.
    `integrations/<platform>/` folder where it belongs — refer
    to the script source for the exact patterns and exemptions.
 5. Open the PR with a clear "what" and "why". Screenshots help
-   for UI-heavy platforms (Claude Desktop, ChatGPT GPT editor).
+   for UI-heavy platforms (Claude, ChatGPT).
 6. We review and merge based on quality and fit. Not every PR
    will land — sometimes a recipe overlaps with an existing one,
    or a platform is too niche to maintain. We'll explain the

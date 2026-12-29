@@ -13,6 +13,47 @@ Date stamps are ISO YYYY-MM-DD; meaningful skill content changes
 bump that date. Pure copy-edits, typo fixes, and dev-facing README
 changes do not bump the SKILL version.
 
+## 2026-12-29
+
+### Changed
+
+- The MCP server's `tools/list` is shorter since 2026-12-26. Five
+  tools are no longer listed: `recommend_more`, `log_rating`,
+  `submit_reason_feedback`, `list_my_gifts` and
+  `refresh_my_summary`. A connection that still calls one gets an
+  answer, and their REST endpoints are unchanged. Use
+  `recommend_scoped` with `exclude` to swap a pick or show more, and
+  `set_rating` to record a reaction. A host that keeps its own copy of
+  the list (ChatGPT, Muse) needs a refresh.
+- Both `SKILL.md` files (`lml_skill_version: "2026-12-29"`): follow the
+  shorter list; 8–12 results per call instead of about ten;
+  `released_within_years` for "recent" and "new"; all examples in
+  English. The passages about context blocks and fields that MCP hosts
+  never receive are gone.
+- `integrations/openclaw/`: setup with `openclaw mcp add`, a request
+  timeout in the config, a description that fits OpenClaw's limit, and
+  a section on more than one person. `clawmanifest.json` and the
+  `requires.mcp_servers` entry are removed: OpenClaw's documentation
+  describes neither.
+- `integrations/claude-desktop/`: the connector with OAuth sign-in is
+  the recommended route; the bridge stays as the alternative.
+- `integrations/chatgpt/`: the current steps for a custom MCP server.
+  Custom GPTs were retired by OpenAI on 2026-12-11;
+  `actions-openapi.yaml` stays until 2027-02-28 for workspaces with a
+  deferral.
+- `integrations/gemini/` and `integrations/grok/`: both APIs now
+  connect to remote MCP servers, and that is the recommended route.
+
+### Fixed
+
+- `integrations/claude-skill/`: `claude mcp add` needs
+  `--transport http` for this server.
+- `integrations/hermes/`: tools are filtered with `tools.include` and
+  `tools.exclude`, not `enabled_tools`.
+- `integrations/gemini/` examples: the model's turn goes back
+  unchanged, thought signature included, and several function calls in
+  one turn are all answered. Current model names in both folders.
+
 ## 2026-12-18
 
 ### Added

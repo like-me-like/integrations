@@ -1,6 +1,6 @@
 # Hermes Agent
 
-[Hermes Agent](https://hermes-agent.nousresearch.com) supports MCP
+[Hermes Agent](https://hermesagent.com) supports MCP
 servers natively as a first-class config block. Connecting Like Me
 Like is a YAML snippet — no Python plugin required.
 
@@ -15,8 +15,9 @@ Like is a YAML snippet — no Python plugin required.
    `~/.hermes/config.yaml`, merging under `mcp_servers:`.
 2. Replace `replace-with-your-stable-id` with a stable end-user
    identifier (8–256 ASCII chars; reuse it across calls).
-3. Restart Hermes. The Like Me Like tools should appear when you
-   list MCP tools.
+3. Start a new session, or run `/reload mcp` in a running one. The
+   Like Me Like tools should then be there; `hermes mcp test
+   like-me-like` checks the connection.
 
 ## Config snippet
 
@@ -32,37 +33,32 @@ mcp_servers:
 
 The 120 s timeout is generous — the first call with `liked_items`
 triggers cohort matching that can take ~10–30 s, and a chained
-`recommend_*` call adds another 10–20 s of LLM work on top.
+`ask` call can take most of a minute.
 
 ## Tools exposed
 
-Same tool set as every other MCP integration. The direct tools are
-the default — `recommend_cross`, `recommend_scoped`,
-`recommend_more`, `query_items`, `get_popular`, `disambiguate`,
-`get_item`, `search_items`, `get_profile`, the save/recall tools and
-`submit_feedback` — and `ask` is the conversational fallback for a
-request that needs Like Me Like's own reply. The manifest is served
-live by the server, so new tools appear automatically. Good
+Same tool set as every other MCP integration; the server's
+`tools/list` is the current list. The direct tools are the default:
+`recommend_cross`, `recommend_scoped` (with `exclude` to swap a pick
+or show more), `query_items`, `get_popular`, `disambiguate`,
+`get_item`, `search_items`, `get_profile`, `set_rating`, the
+save/recall tools and `submit_feedback`. `ask` is the conversational
+fallback for a request that needs Like Me Like's own reply. Good
 starters: `query_items` (criteria queries) and `get_popular`
-(trending, no seed). See the [OpenAPI spec](../../docs/openapi.json)
-or [`docs/agents.md`](../../docs/agents.md) for argument shapes.
+(trending, no seed). See [`docs/agents.md`](../../docs/agents.md) for
+the fields.
 
-## Host-LLM instructions (recommended)
+## Host-LLM instructions
 
-The MCP `ask` tool's description already carries first-call-kickoff
-guidance + how to read `agent_calibration` — Hermes' host LLM picks
-this up automatically when it lists tools. No extra config needed
-to teach the host the right behaviour.
-
-For a quick orientation on what the host LLM will read at runtime,
-see [`docs/agents.md`](../../docs/agents.md#first-call-kickoff—bridge-the-asymmetry).
+Nothing to configure: every tool describes when to use it. For what a
+host should bring to the first call, see
+[`docs/agents.md`](../../docs/agents.md#first-call-kickoff--bridge-the-asymmetry).
 
 ## Per-server tool filtering
 
-Hermes supports allow-listing tools per MCP server. The direct tools
-are the default (faster than `ask`, which runs a second model
-server-side), but if you only want the conversational `ask` fallback
-exposed, restrict it:
+Hermes can limit the tools of one server with `tools.include` or
+`tools.exclude`. For example, to keep the agent away from the account
+tools:
 
 ```yaml
 mcp_servers:
@@ -70,12 +66,10 @@ mcp_servers:
     url: "https://www.likemelike.com/api/v1/mcp"
     headers:
       X-LML-Agent-Id: "replace-with-your-stable-id"
-    enabled_tools:
-      - ask
+    timeout: 120
+    tools:
+      exclude: [delete_my_account, set_share_settings]
 ```
-
-For agents that want fine control, expose all tools and let the
-host LLM choose.
 
 ## Cost
 
@@ -85,3 +79,6 @@ across calls; for multi-tenant deployments derive the id from the
 end-user (`sha256(user_id)`) so each user gets their own taste
 profile. See
 [Pricing in the top-level README](../../README.md#pricing--free-to-use).
+
+*Last checked against the Hermes docs and the live server on
+2026-12-29. Not run inside Hermes.*

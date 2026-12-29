@@ -56,14 +56,14 @@ Pick the integration folder that matches the platform you're building on:
 
 | Platform | Folder | Best fit |
 | --- | --- | --- |
-| Claude Desktop / Claude.ai | [`integrations/claude-desktop/`](integrations/claude-desktop/) | Native MCP — drop-in config |
+| Claude / Claude Desktop | [`integrations/claude-desktop/`](integrations/claude-desktop/) | Custom connector: remote MCP, OAuth |
 | Claude Code / Skills | [`integrations/claude-skill/`](integrations/claude-skill/) | SKILL.md format, works in Claude Code & Claude.ai |
-| OpenClaw / Clawhub | [`integrations/openclaw/`](integrations/openclaw/) | Skill + plugin formats |
-| Hermes | [`integrations/hermes/`](integrations/hermes/) | Plugin format |
+| OpenClaw / Clawhub | [`integrations/openclaw/`](integrations/openclaw/) | Remote MCP, header auth; optional skill |
+| Hermes | [`integrations/hermes/`](integrations/hermes/) | Remote MCP, header auth |
 | Meta Muse / Muse Code | [`integrations/muse/`](integrations/muse/) | Custom connector — remote MCP, header auth |
-| ChatGPT | [`integrations/chatgpt/`](integrations/chatgpt/) | App — remote MCP, OAuth (per-user profile); or a Custom GPT Action |
-| Gemini | [`integrations/gemini/`](integrations/gemini/) | Function-calling tools |
-| Grok (xAI) | [`integrations/grok/`](integrations/grok/) | Function-calling tools |
+| ChatGPT | [`integrations/chatgpt/`](integrations/chatgpt/) | Plugin with a custom MCP server: OAuth, a profile per user |
+| Gemini API | [`integrations/gemini/`](integrations/gemini/) | Remote MCP, or function calling |
+| Grok (xAI) | [`integrations/grok/`](integrations/grok/) | Custom connector or remote MCP, or function calling |
 | Direct REST | [`docs/agents.md`](docs/agents.md) | Curl/HTTP — language-agnostic |
 
 If your platform isn't listed and supports MCP (Model Context Protocol)
@@ -71,7 +71,7 @@ over Streamable-HTTP, point it at `https://www.likemelike.com/api/v1/mcp`
 with a header `X-LML-Agent-Id: <your-stable-id>` — that works
 out of the box. Hosts that cannot send custom headers (ChatGPT, for
 one) can sign users in with OAuth instead: the server publishes the
-standard OAuth discovery documents and ChatGPT registers itself; see
+standard OAuth discovery documents and the host registers itself; see
 [`integrations/chatgpt/`](integrations/chatgpt/).
 
 ## For AI agents reading this
@@ -80,16 +80,17 @@ If you've been pointed at this repo to figure out how to integrate
 Like Me Like into the channel you're driving, here's the decision
 tree:
 
-1. **Does your host LLM support MCP servers natively?** (Claude Desktop,
-   Claude Code, Meta Muse, OpenClaw with MCP plugin, Cursor, Cline,
-   etc.) Use
-   the MCP endpoint at `/api/v1/mcp`. See
-   [`integrations/claude-desktop/`](integrations/claude-desktop/) for
-   the canonical config shape — most MCP-aware clients accept the
-   same `{ url, headers }` block.
-2. **Are you driving a Custom GPT, a Gemini extension, or a Grok bot?**
-   Use the OpenAPI action / function-calling integration in the
-   matching folder. The OpenAPI 3.0 spec is at
+1. **Does your host support remote MCP servers?** (Claude, ChatGPT,
+   Grok, Meta Muse, OpenClaw, Hermes, the Gemini and xAI APIs, Cursor,
+   Cline, and so on.) Use the MCP endpoint at `/api/v1/mcp`. The
+   folder of your platform has the exact config; if it isn't there,
+   you need the URL, the Streamable HTTP transport and the
+   `X-LML-Agent-Id` header, or OAuth. `tools/list` is always the
+   current list of tools.
+2. **Does your platform only offer function calling?** Declare the
+   endpoints as functions, as in
+   [`integrations/gemini/`](integrations/gemini/) and
+   [`integrations/grok/`](integrations/grok/). The OpenAPI spec is at
    [`docs/openapi.json`](docs/openapi.json).
 3. **Are you a generic agent (LangChain, Autogen, custom framework)
    making HTTP calls?** Use [`docs/agents.md`](docs/agents.md) — it
@@ -116,7 +117,8 @@ you've mentioned loving — that OK?"). Don't fire a generic call and
 treat its generic reply as the product's ceiling. See
 [`docs/agents.md`](docs/agents.md) §First-call kickoff.
 
-**Read `agent_calibration` on every chat / ask response.** It
+**Read `agent_calibration` on every response that has it** (chat,
+`ask` and the recommend tools). It
 reports `signal_quality` (`weak` / `partial` / `rich`) and gives
 you a `hint` about what to send next call. Replaces having to
 memorise input-passing rules — react per-turn to whatever the
@@ -175,10 +177,9 @@ See [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) for the details.
 
 ## Status
 
-This repo is in active build-out. Some platforms have full recipes,
-others have placeholder READMEs while we validate the manifest
-shape against current platform docs. Check the per-folder README for
-status. If a folder you need is missing or stale, open an issue.
+Every folder has a full recipe. Each README says when it was last
+checked, and says so where we have not run a route on the platform
+itself. If something is missing or out of date, open an issue.
 
 ---
 

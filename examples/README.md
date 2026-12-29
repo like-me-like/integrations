@@ -1,14 +1,18 @@
 # Worked examples
 
 Language-agnostic recipes for hitting the Like Me Like REST API
-directly. For platform-specific (MCP, custom GPT actions,
-function calling) see [`../integrations/`](../integrations/).
+directly. For platform-specific setups (MCP, function
+calling) see [`../integrations/`](../integrations/).
 
 | Folder | Language |
 | --- | --- |
 | [`curl/`](curl/) | Shell + curl |
 | [`node/`](node/) | Node.js (≥ 18, native `fetch`) |
 | [`python/`](python/) | Python 3.10+ with `requests` |
+
+Start with `curl/recommend-scoped.sh`: the direct endpoints answer in
+seconds. The chat examples show the conversational endpoint, which is
+the slowest call; use it when you want a written reply.
 
 Every example uses a stable `X-LML-Agent-Id` of the form
 `example-<rand>` — replace with your own per-end-user identifier in

@@ -1,7 +1,7 @@
 // Minimal Grok <-> Like Me Like function-calling loop.
 //
 // Grok's API is OpenAI-compatible — we use the openai SDK pointed
-// at https://api.x.ai/v1.
+// at https://api.grok.com/v1.
 //
 // Requires:  npm install openai
 // Env:       XAI_API_KEY, LML_AGENT_ID
@@ -27,7 +27,7 @@ if (!XAI_API_KEY) {
 
 const grok = new OpenAI({
   apiKey: XAI_API_KEY,
-  baseURL: "https://api.x.ai/v1",
+  baseURL: "https://api.grok.com/v1",
 });
 
 async function callLml(name, args) {
@@ -53,7 +53,7 @@ async function main(userMessage) {
   // eslint-disable-next-line no-constant-condition
   while (true) {
     const resp = await grok.chat.completions.create({
-      model: "grok-2-latest",
+      model: "grok-4.7",
       messages,
       tools: TOOLS_DOC.tools,
     });

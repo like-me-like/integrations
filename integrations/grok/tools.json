@@ -4,7 +4,7 @@
       "type": "function",
       "function": {
         "name": "lml_chat",
-        "description": "Get cross-domain taste recommendations from Like Me Like via natural language. Returns a text reply plus a structured recommendations array. Use this for any 'recommend me X based on Y' question across films, books, music, food, places, etc.",
+        "description": "Get cross-domain taste recommendations from Like Me Like via natural language. Returns a text reply plus a structured recommendations array. The slowest call: use it for a mixed request the other functions cannot carry.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -146,7 +146,7 @@
       "type": "function",
       "function": {
         "name": "lml_query_items",
-        "description": "Structured catalog query for CRITERIA requests that fit neither a title lookup nor a seed-based recommend: 'Italian films from the 70s', 'melancholic atmospheric albums'. Semantic-similarity ranked, personalized when the user is known, already-rated titles excluded. FREE — never consumes a call credit.",
+        "description": "Structured catalog query for CRITERIA requests that fit neither a title lookup nor a seed-based recommend: 'Italian films from the 70s', 'melancholic atmospheric albums'. Semantic-similarity ranked, personalized when the user is known, already-rated titles excluded.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -191,7 +191,7 @@
       "type": "function",
       "function": {
         "name": "lml_get_popular",
-        "description": "What's popular right now, per locale + categories — the same feed the Like Me Like homepage shows, biased to the user's taste cohort when known. Use for 'what's trending?' / 'give me a starting point' with NO seed item. FREE — never consumes a call credit.",
+        "description": "What's popular right now, per locale + categories — the same feed the Like Me Like homepage shows, biased to the user's taste cohort when known. Use for 'what's trending?' / 'give me a starting point' with NO seed item.",
         "parameters": {
           "type": "object",
           "properties": {
