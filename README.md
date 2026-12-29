@@ -31,10 +31,15 @@ The id is still **per end-user**, not per integration:
 
 - The `X-LML-Agent-Id` header identifies the **end-user**, not the
   integration. A WhatsApp bot serving 1 000 users sends 1 000
-  distinct agent IDs (typically derived as `sha256(phone_number)` or
-  a similar stable hash); a single-user dev tool sends one. Each id
+  distinct agent IDs; a single-user dev tool sends one. Each id
   is its own taste profile, so one id shared across users blends
   their tastes into one profile.
+- **Derive the id with a secret key**: HMAC-SHA256 of the phone
+  number or user id, with a key only your server knows. The id is all
+  it takes to read, change or delete a profile, and anyone who knows
+  the phone number can compute a plain `sha256` of it. Keep the key
+  stable: a different id starts an empty profile, so if you already
+  send another id, changing it leaves the existing profile behind.
 - The profile surfaces (`GET /api/v1/me`, the MCP `get_my_profile`
   tool) and the chat meta event carry a `tier` block: `metered`,
   `isFreeTier`, `freeCallsRemaining`. While `metered` is `false` the
@@ -46,7 +51,7 @@ The id is still **per end-user**, not per integration:
 
 | You're building | Agent ID strategy |
 | --- | --- |
-| A multi-tenant bot (WhatsApp, Discord, Slack) | One agent ID per end-user — `sha256(user_id)` |
+| A multi-tenant bot (WhatsApp, Discord, Slack) | One agent ID per end-user — `HMAC-SHA256(your_secret, user_id)` |
 | A personal tool / single-user assistant | One stable agent ID, reused |
 | A demo / quick test | A random agent ID per session (a fresh id is an empty profile) |
 
@@ -127,8 +132,9 @@ calibration tells you. See
 
 **On cost:** there is none — Like Me Like is free to use. The id
 still matters: if your host has a stable per-end-user identifier
-(phone number, OAuth user id, session id), hash it and use it as
-`X-LML-Agent-Id` so each user gets their own taste profile. If
+(phone number, OAuth user id), hash it with a secret key
+(HMAC-SHA256) and use the result as `X-LML-Agent-Id`, so each user
+gets their own taste profile that nobody else can address. If
 you're a single-user assistant, one stable id reused across calls is
 fine. See "Pricing" above.
 

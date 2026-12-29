@@ -44,6 +44,12 @@ changes do not bump the SKILL version.
 - `integrations/gemini/` and `integrations/grok/`: both APIs now
   connect to remote MCP servers, and that is the recommended route.
 
+- Advice on `X-LML-Agent-Id` for apps with several users: derive it
+  with a secret key (HMAC-SHA256) instead of a plain `sha256` of a
+  phone number or user id, which others can compute. The server accepts
+  any stable id as before; changing an id you already send starts an
+  empty profile.
+
 ### Fixed
 
 - `integrations/claude-skill/`: `claude mcp add` needs

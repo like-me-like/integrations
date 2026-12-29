@@ -148,8 +148,8 @@ public HTTPS address for your Gateway. See
 [Separate accounts for each person](https://docs.openclaw.ai/cli/mcp/transports#separate-accounts-for-each-person).
 We have not tried this combination yet.
 
-If you write your own bot, send one id per end-user yourself, for
-example a keyed hash of the channel and the user id.
+If you write your own bot, send one id per end-user yourself: a hash
+with a secret key (HMAC-SHA256) of the channel and the user id.
 
 ## Cost
 

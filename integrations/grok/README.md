@@ -121,8 +121,10 @@ Like Me Like is free to use: no payment, no card, no account.
 
 In the API routes your code sets the header, so
 **you control the agent ID per request** — derive it from the
-end-user's identifier (`sha256(user_id)`) so each user gets their
-own taste profile. That's the right shape for any multi-user app.
+end-user's identifier with a secret key
+(`HMAC-SHA256(your_secret, user_id)`), so each user gets their own
+taste profile and nobody else can compute the id. A different id
+starts an empty profile.
 
 See [Pricing in the top-level README](../../README.md#pricing--free-to-use).
 

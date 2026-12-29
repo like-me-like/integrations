@@ -28,5 +28,6 @@ cohort matching across calls (the second call onwards reuses the
 warm cohort signal).
 
 For a real integration, derive the id from your end-user's stable
-identifier (`sha256(user_id)`) so each user gets their own taste
-profile. See the top-level [README § Pricing](../README.md#pricing--free-to-use).
+identifier with a secret key (`HMAC-SHA256(your_secret, user_id)`) so
+each user gets their own taste profile and nobody else can compute the
+id. A different id starts an empty profile. See the top-level [README § Pricing](../README.md#pricing--free-to-use).

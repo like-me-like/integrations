@@ -76,8 +76,9 @@ mcp_servers:
 Like Me Like is free to use: no payment, no card, no account. For a
 personal Hermes setup with one end-user, reuse a single stable id
 across calls; for multi-tenant deployments derive the id from the
-end-user (`sha256(user_id)`) so each user gets their own taste
-profile. See
+end-user with a secret key (`HMAC-SHA256(your_secret, user_id)`) so
+each user gets their own taste profile and nobody else can compute the
+id. A different id starts an empty profile. See
 [Pricing in the top-level README](../../README.md#pricing--free-to-use).
 
 *Last checked against the Hermes docs and the live server on

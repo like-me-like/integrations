@@ -69,8 +69,8 @@ is the same for every MCP host and is documented in
 ## Custom GPTs (retired)
 
 OpenAI retired Custom GPTs, and the Actions they used, on 11 December
-2026. Workspaces with an approved deferral keep theirs until 28
-February 2027. Actions do not move along when a GPT is migrated to a
+2026. FedRAMP workspaces and those with an approved deferral keep
+theirs until 28 February 2027. Actions do not move along when a GPT is migrated to a
 plugin; use the MCP server above instead. It also solves the old
 drawback that all users of one GPT shared one taste profile. See
 OpenAI's
