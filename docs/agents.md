@@ -34,6 +34,20 @@ offers, NOT a per-market guarantee: for "must be available on
 `available_on` + `availability_region` (and `anchor_item` when the
 ask is seed-similar) — recommend cannot filter on availability.
 
+**Name the source of where-to-watch data.** A link can carry
+`source`, today always `"JustWatch"`: the data on where that film or
+series can be watched comes from there. When you tell the user where
+to watch something, name that source ("on Netflix, according to
+JustWatch"). The field is optional. Links for music, podcasts and
+books do not have it. It is on the links from the REST endpoints
+`/recommend`, `/recommend/scoped` and `/item/query`, on those of the
+picks from `/api/v1/chat`, and on those from the MCP tools. Picks
+from `/recommend/more`, `/popular` and the `get_popular` tool carry no
+links at all. The text of a chat reply (`/api/v1/chat` or `ask`) can
+name a watch service without a link beside it, and then no source
+comes with it. For the links of one work with their source, call the
+`get_item` tool.
+
 **Per-call cell budget.** Configure categories and variants freely
 as long as their **product** stays within budget:
 
@@ -279,7 +293,9 @@ unresolvable anchor falls back to description/popularity with a
 hint. Matching items carry `provider_links` (direct
 watch/listen deeplinks); the surviving link per provider prefers
 the caller's market, with a `regions` array listing the other
-markets when the query wasn't region-scoped. With `available_on`,
+markets when the query wasn't region-scoped. A link with a `source`
+(JustWatch) asks you to name that source when you tell the user
+where to watch. With `available_on`,
 the search runs over that provider's whole offer in the market, so a
 theme ask can surface any offered work, not only the closest ones in
 the full catalog. **To answer whether

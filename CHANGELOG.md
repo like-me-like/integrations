@@ -13,6 +13,19 @@ Date stamps are ISO YYYY-MM-DD; meaningful skill content changes
 bump that date. Pure copy-edits, typo fixes, and dev-facing README
 changes do not bump the SKILL version.
 
+## 2027-01-02
+
+### Changed
+
+- A link in `provider_links` can now carry `source`. When it says
+  `JustWatch`, name JustWatch when you tell the user where to watch.
+  `docs/agents.md` and `docs/openapi.json` describe the field.
+
+### Fixed
+
+- `docs/openapi.json` said that popular picks carry `provider_links`.
+  They do not, and neither do picks from `/recommend/more`.
+
 ## 2026-12-29
 
 ### Changed
